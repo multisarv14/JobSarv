@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { MOCK_FORUM_THREADS } from '../../constants';
 import { ForumThread } from '../../types';
 

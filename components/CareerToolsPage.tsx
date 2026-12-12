@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { PenTool, BrainCircuit, Network, Globe, FolderPlus, WhatsappIcon, MessageCircle, FileText, ArrowRight } from 'lucide-react';
+import { PenTool, Network, Globe, FolderPlus, MessageCircle, FileText, ArrowRight } from 'lucide-react';
 import { Page } from '../types';
 
 const tools = [
