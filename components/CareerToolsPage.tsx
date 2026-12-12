@@ -5,7 +5,6 @@ import { Page } from '../types';
 
 const tools = [
     { name: 'AI Resume Builder', desc: 'Craft precision resumes with AI-driven content generation.', page: Page.ResumeBuilder, icon: FileText, color: 'text-blue-500', bg: 'bg-blue-50' },
-    { name: 'Career Coach AI', desc: 'Personalized career advice and interview preparation.', page: Page.CareerCoachAI, icon: BrainCircuit, color: 'text-indigo-500', bg: 'bg-indigo-50' },
     { name: 'Portfolio Builder', desc: 'Showcase your work with a stunning web portfolio.', page: Page.PortfolioBuilder, icon: FolderPlus, color: 'text-emerald-500', bg: 'bg-emerald-50' },
     { name: 'Networking Zone', desc: 'Connect with mentors and industry peers globally.', page: Page.NetworkingZone, icon: Network, color: 'text-amber-500', bg: 'bg-amber-50' },
     { name: 'Global Jobs', desc: 'Explore opportunities across borders and regions.', page: Page.GlobalJobs, icon: Globe, color: 'text-cyan-500', bg: 'bg-cyan-50' },

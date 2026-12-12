@@ -1,5 +1,4 @@
-import React, { useState, useCallback } from 'react';
-import { generateResumeContentStream } from '../services/geminiService';
+import React, { useState } from 'react';
 import { Resume, Experience, Education, Project, Certification, Language, User, Page, Job } from '../types';
 
 interface ResumeBuilderPageProps {
@@ -10,34 +9,6 @@ interface ResumeBuilderPageProps {
     selectedJob: Job | null;
     setSelectedJob: (job: Job | null) => void;
 }
-
-const GeneratingIcon: React.FC<{ className?: string }> = ({ className = 'text-white' }) => (
-    <svg className={`animate-spin h-4 w-4 ${className}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-    </svg>
-);
-
-const AIGenerateButton: React.FC<{
-    onClick: () => void;
-    isGenerating: boolean;
-    text?: string;
-    small?: boolean;
-}> = ({ onClick, isGenerating, text = 'Generate with AI', small = false }) => (
-    <button
-        type="button"
-        onClick={onClick}
-        disabled={isGenerating}
-        className={`inline-flex items-center justify-center border border-transparent font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 focus:outline-none transition-all ${small ? 'text-[10px] px-2 py-1 mt-1.5' : 'text-xs px-3.5 py-1.5 mt-2'}`}
-    >
-        {isGenerating ? <GeneratingIcon className="mr-1" /> : (
-            <svg xmlns="http://www.w3.org/2000/svg" className="-ml-1 mr-1.5 h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M5 2a1 1 0 011 1v1h1a1 1 0 010 2H6v1a1 1 0 01-2 0V6H3a1 1 0 010-2h1V3a1 1 0 011-1zm0 5a1 1 0 011 1v1h1a1 1 0 110 2H6v1a1 1 0 11-2 0v-1H3a1 1 0 110-2h1V8a1 1 0 011-1zm10-5a1 1 0 011 1v1h1a1 1 0 110 2h-1v1a1 1 0 11-2 0V6h-1a1 1 0 110-2h1V3a1 1 0 011-1zM5.293 16.293a1 1 0 011.414 0L10 19.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-        )}
-        <span>{isGenerating ? 'Generating...' : text}</span>
-    </button>
-);
 
 const LoginModal: React.FC<{
     setShowModal: (show: boolean) => void;
@@ -58,63 +29,9 @@ const LoginModal: React.FC<{
 
 const ResumeBuilderPage: React.FC<ResumeBuilderPageProps> = ({ resume, setResume, user, setCurrentPage, selectedJob, setSelectedJob }) => {
     const [activeTemplate, setActiveTemplate] = useState('modern');
-    const [isGenerating, setIsGenerating] = useState<string | null>(null);
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [currentStep, setCurrentStep] = useState(1);
     const steps = ['Contact', 'Experience', 'Education & Skills', 'Cover Letter'];
-
-    const handleGenerate = useCallback(async (field: keyof Resume, prompt: string, id?: string) => {
-        const generationKey = id ? `${field}-${id}` : field;
-        
-        let finalPrompt = prompt;
-
-        if (field === 'summary' && selectedJob) {
-            finalPrompt = `
-You are an expert AI resume writer. Write a professional, 3-4 sentence resume summary.
-Base the summary on the user's skills: "${resume.skills}" and their career goal: "${resume.careerGoal}".
-Most importantly, you MUST tailor this summary to be a perfect fit for the following job:
-- Job Title: "${selectedJob.title}"
-- Job Company: "${selectedJob.company}"
-- Job Description: "${selectedJob.description}"
-Highlight the user's most relevant skills and experience that match this specific job description. The tone should be confident and professional.
-`;
-        }
-        
-        setIsGenerating(generationKey);
-
-        const resetAndStream = (updateFn: (chunk: string) => void) => {
-            if (field === 'summary') setResume(prev => ({ ...prev, summary: '' }));
-            else if (field === 'coverLetter') setResume(prev => ({ ...prev, coverLetter: '' }));
-            else if (field === 'experience' && id) {
-                 setResume(prev => ({ ...prev, experience: prev.experience.map(e => e.id === id ? { ...e, description: '' } : e) }));
-            }
-             return async (stream: AsyncGenerator<any>) => {
-                for await (const chunk of stream) {
-                    updateFn(chunk.text);
-                }
-            };
-        };
-
-        const streamHandler = resetAndStream((chunk) => {
-            setResume(prev => {
-                if (field === 'summary') return { ...prev, summary: prev.summary + chunk };
-                if (field === 'coverLetter') return { ...prev, coverLetter: prev.coverLetter + chunk };
-                if (field === 'experience' && id) {
-                    return { ...prev, experience: prev.experience.map(e => e.id === id ? { ...e, description: e.description + chunk } : e) };
-                }
-                return prev;
-            });
-        });
-
-        try {
-            const stream = await generateResumeContentStream(finalPrompt);
-            await streamHandler(stream);
-        } catch (error) {
-            console.error(`Failed to generate ${field}:`, error);
-        } finally {
-            setIsGenerating(null);
-        }
-    }, [setResume, resume.skills, resume.careerGoal, selectedJob]);
 
     const handleDownload = () => {
         if (!user) {
@@ -269,7 +186,6 @@ Highlight the user's most relevant skills and experience that match this specifi
                                 </div>
                             )}
                             <textarea value={resume.summary} onChange={(e) => setResume(p => ({...p, summary: e.target.value}))} rows={3} placeholder="Write a summaries of your expert experience..." className="mt-1 w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
-                            <AIGenerateButton onClick={() => handleGenerate('summary', `Write a professional, 3-4 sentence resume summary for a person with skills: "${resume.skills}" and a career goal of "${resume.careerGoal}".`)} isGenerating={isGenerating === 'summary'}/>
                         </div>
 
                         </>}
@@ -351,9 +267,6 @@ Highlight the user's most relevant skills and experience that match this specifi
                                                 placeholder="Detail your responsibilities and achievements..." 
                                                 className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 outline-none"
                                             />
-                                        </div>
-                                        <div className="flex justify-start">
-                                            <AIGenerateButton small onClick={() => handleGenerate('experience', `Write 3-4 professional resume bullet points for a ${exp.jobTitle} at ${exp.company}.`, exp.id)} isGenerating={isGenerating === `experience-${exp.id}`} text="Improve descriptions with AI"/>
                                         </div>
                                     </div>
                                 ))}
@@ -448,10 +361,6 @@ Highlight the user's most relevant skills and experience that match this specifi
                                 rows={4} 
                                 placeholder="A convincing cover letter to accompany your applications..."
                                 className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-lg focus:ring-1 focus:ring-indigo-500 outline-none" 
-                            />
-                            <AIGenerateButton 
-                                onClick={() => handleGenerate('coverLetter', `Write a compelling cover letter based on this resume summary: "${resume.summary}" and these skills: "${resume.skills}". The tone should be professional and enthusiastic.`)} 
-                                isGenerating={isGenerating === 'coverLetter'}
                             />
                         </div>
                         </>}

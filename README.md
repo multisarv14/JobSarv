@@ -1,28 +1,36 @@
-<<<<<<< HEAD
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# JobSarv
 
-# Run and deploy your AI Studio app
+JobSarv is a jobs web app built with React and Vite. It uses Firebase Auth and Firestore.
 
-This contains everything you need to run your app locally.
+## Requirements
 
-View your app in AI Studio: https://ai.studio/apps/2df6925d-76d8-443a-a56a-b094808dbc8f
+- Node.js 20 or newer
 
-## Run Locally
+## Run locally
 
-**Prerequisites:**  Node.js
+```
+npm install
+npm run dev
+```
 
-1. Install dependencies:
-   `npm install`
-2. Create or update [.env.local](.env.local) and add:
-   ```env
-   # Replace this with your real Gemini API key
-   VITE_GEMINI_API_KEY=your_actual_gemini_api_key
-   ```
-3. Run the app:
-   `npm run dev`
-=======
-# jobsarv
-jobsarv
->>>>>>> 124789f5efcc97c1d13916584d34108df235a8a4
+The dev server runs on http://localhost:3000. Copy `.env.example` to `.env` and fill in the values.
+
+## Environment variables
+
+- VITE_FIREBASE_API_KEY
+- VITE_FIREBASE_AUTH_DOMAIN
+- VITE_FIREBASE_PROJECT_ID
+- VITE_FIREBASE_STORAGE_BUCKET
+- VITE_FIREBASE_MESSAGING_SENDER_ID
+- VITE_FIREBASE_APP_ID
+
+## Firebase
+
+- Project: `multisarv-webapps`
+- Hosting site: `jobsarv`
+
+## Build
+
+```
+npm run build
+```

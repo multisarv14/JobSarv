@@ -24,7 +24,6 @@ import { getCurrentUserProfile, logout } from './services/authService';
 import { onAuthStateChanged } from 'firebase/auth';
 
 // Innovative Tools Pages
-import CareerCoachAIPage from './components/innovative-tools/CareerCoachAIPage';
 import NetworkingZonePage from './components/innovative-tools/NetworkingZonePage';
 import PortfolioBuilderPage from './components/innovative-tools/PortfolioBuilderPage';
 import ReferralZonePage from './components/innovative-tools/ReferralZonePage';
@@ -168,8 +167,6 @@ const App: React.FC = () => {
             case Page.AboutContact:
                 return <AboutContactPage />;
             // Innovative Tools Pages
-            case Page.CareerCoachAI:
-                return <CareerCoachAIPage />;
             case Page.NetworkingZone:
                 return <NetworkingZonePage />;
             case Page.PortfolioBuilder:
@@ -196,7 +193,7 @@ const App: React.FC = () => {
     const showFooterPages = [
         Page.Home, Page.FindJobs, Page.ResumeBuilder, Page.PlansPricing, Page.CareerTools, Page.SkillHub, 
         Page.EventsWebinars, Page.CareerBlogs, Page.Companies, Page.SalaryInsights, Page.AboutContact,
-        Page.CareerCoachAI, Page.NetworkingZone, Page.PortfolioBuilder, Page.ReferralZone,
+        Page.NetworkingZone, Page.PortfolioBuilder, Page.ReferralZone,
         Page.InternshipsFreelance, Page.GlobalJobs, Page.DiversityInclusion,
         Page.ScholarshipsGrants, Page.HireViaWhatsApp, Page.CommunityForum
     ];

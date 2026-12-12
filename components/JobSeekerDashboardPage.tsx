@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { User, Page, AppliedJob, Job, Plan } from '../types';
 import { MOCK_APPLIED_JOBS, MOCK_JOBS, JOB_SEEKER_PLANS } from '../constants';
 import JobCard from './JobCard';
-import { generateResumeContentStream } from '../services/geminiService';
 
 interface JobSeekerDashboardPageProps {
     user: User;
@@ -19,7 +18,6 @@ const ICONS: { [key: string]: React.ReactElement } = {
     recommendations: <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>,
     'skill-builder': <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L9 9.58v4.42l-4.5-2.25a1 1 0 00-1 1.732l5.5 2.75a1 1 0 001 0l5.5-2.75a1 1 0 00-1-1.732L11 13.998V9.582l6.394-2.58a1 1 0 000-1.84l-7-3zM9 11.582l-4-2v-1.132l4 2v1.132zm2 0v-1.132l4-2v1.132l-4 2z" /></svg>,
     'career-goals': <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>,
-    'ai-resume-review': <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A1 1 0 0111.293 2.707l4 4A1 1 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" /></svg>,
     'mock-interview': <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M2 5a2 2 0 012-2h7a2 2 0 012 2v4a2 2 0 01-2 2H9l-3 3v-3H4a2 2 0 01-2-2V5z" /><path d="M15 7v2a4 4 0 01-4 4H9.828l-1.766 1.767c.28.149.599.233.938.233h2l3 3v-3h1a2 2 0 002-2V9a2 2 0 00-2-2h-1z" /></svg>,
     achievements: <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.532 1.532 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.532 1.532 0 01-.948-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.948-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.286-.948zM10 13a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" /></svg>,
     subscriptions: <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v.01M12 6v-1m0-1H9.5a2.5 2.5 0 00-2.5 2.5v1.5H15V6.5A2.5 2.5 0 0012.5 4H12z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18a6 6 0 100-12 6 6 0 000 12z" /></svg>,
@@ -229,7 +227,7 @@ const SectionShell: React.FC<{ title: string; eyebrow: string; children: React.R
 );
 
 const RecommendationsSection: React.FC<Omit<JobSeekerDashboardPageProps, 'user'>> = ({ setCurrentPage, savedJobIds, toggleSaveJob, setSelectedJobForModal }) => (
-    <SectionShell title="Roles selected for you" eyebrow="AI recommendations"><p className="mb-5 text-slate-500">Start with roles that align with the skills in your profile.</p><div className="grid gap-4 lg:grid-cols-2">{MOCK_JOBS.filter(job => job.recommended).map(job => <JobCard key={job.id} job={job} user={null} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={setSelectedJobForModal} />)}</div></SectionShell>
+    <SectionShell title="Roles selected for you" eyebrow="Recommendations"><p className="mb-5 text-slate-500">Start with roles that align with the skills in your profile.</p><div className="grid gap-4 lg:grid-cols-2">{MOCK_JOBS.filter(job => job.recommended).map(job => <JobCard key={job.id} job={job} user={null} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={setSelectedJobForModal} />)}</div></SectionShell>
 );
 
 const SkillBuilderSection: React.FC = () => {
@@ -242,13 +240,6 @@ const CareerGoalsSection: React.FC = () => {
     const [goal, setGoal] = useState('Become a Senior Frontend Engineer');
     const [saved, setSaved] = useState(false);
     return <SectionShell title="Set your next milestone" eyebrow="Career goals"><label className="block text-sm font-bold text-slate-700">What are you working toward?<textarea value={goal} onChange={event => { setGoal(event.target.value); setSaved(false); }} rows={4} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></label><button onClick={() => setSaved(true)} className="mt-4 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-700">Save goal</button>{saved && <p className="mt-3 text-sm font-semibold text-emerald-700">Career goal saved to this session.</p>}</SectionShell>;
-};
-
-const AIResumeReviewSection: React.FC = () => {
-    const [review, setReview] = useState('');
-    const [loading, setLoading] = useState(false);
-    const reviewResume = async () => { setLoading(true); setReview(''); try { const stream = await generateResumeContentStream('Review this sample resume profile: 5 years project management and software development experience, skills in React, TypeScript, Node.js, SQL, Figma, and Agile. Give three concise improvements.'); for await (const chunk of stream) setReview(current => current + chunk.text); } catch { setReview('Unable to complete the review right now. Please try again.'); } finally { setLoading(false); } };
-    return <SectionShell title="Improve your resume" eyebrow="AI resume review"><p className="text-slate-500">Get practical feedback on clarity, impact, and role fit.</p><button onClick={reviewResume} disabled={loading} className="mt-5 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-bold text-white disabled:bg-orange-300">{loading ? 'Reviewing...' : 'Run AI review'}</button>{review && <div className="mt-5 whitespace-pre-wrap rounded-lg bg-slate-50 p-5 text-sm leading-relaxed text-slate-700">{review}</div>}</SectionShell>;
 };
 
 const MockInterviewSection: React.FC = () => {
@@ -278,8 +269,6 @@ const JobSeekerDashboardPage: React.FC<JobSeekerDashboardPageProps> = ({ user, s
                 return <SkillBuilderSection />;
             case 'career-goals-section':
                 return <CareerGoalsSection />;
-            case 'ai-resume-review-section':
-                return <AIResumeReviewSection />;
             case 'mock-interview-section':
                 return <MockInterviewSection />;
             case 'achievements-section':
@@ -305,7 +294,6 @@ const JobSeekerDashboardPage: React.FC<JobSeekerDashboardPageProps> = ({ user, s
                     <SidebarLink icon="recommendations" label="Recommendations" sectionId="recommendations-section" activeSection={activeSection} onClick={() => setActiveSection('recommendations-section')} />
                     <SidebarLink icon="skill-builder" label="Skill Builder" sectionId="skill-builder-section" activeSection={activeSection} onClick={() => setActiveSection('skill-builder-section')} />
                     <SidebarLink icon="career-goals" label="Career Goals" sectionId="career-goals-section" activeSection={activeSection} onClick={() => setActiveSection('career-goals-section')} />
-                    <SidebarLink icon="ai-resume-review" label="AI Resume Review" sectionId="ai-resume-review-section" activeSection={activeSection} onClick={() => setActiveSection('ai-resume-review-section')} />
                     <SidebarLink icon="mock-interview" label="Mock Interview" sectionId="mock-interview-section" activeSection={activeSection} onClick={() => setActiveSection('mock-interview-section')} />
                     <SidebarLink icon="achievements" label="Achievements" sectionId="achievements-section" activeSection={activeSection} onClick={() => setActiveSection('achievements-section')} />
                     <SidebarLink icon="subscriptions" label="Subscriptions" sectionId="subscriptions-section" activeSection={activeSection} onClick={() => setActiveSection('subscriptions-section')} />

@@ -162,7 +162,6 @@ const Header: React.FC<HeaderProps> = ({ currentPage, setCurrentPage, user, onLo
 
     const careerToolsPages = [
         { page: Page.ResumeBuilder, label: 'Resume Builder' },
-        { page: Page.CareerCoachAI, label: 'Career Coach AI' },
         { page: Page.SkillHub, label: 'Skill Hub' },
         { page: Page.PortfolioBuilder, label: 'Portfolio Builder' },
         { page: Page.NetworkingZone, label: 'Networking Zone' },

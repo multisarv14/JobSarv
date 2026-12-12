@@ -19,7 +19,6 @@ export enum Page {
     PlansPricing = 'PLANS_PRICING',
     AboutContact = 'ABOUT_CONTACT',
     // New Innovative Menu Pages
-    CareerCoachAI = 'CAREER_COACH_AI',
     NetworkingZone = 'NETWORKING_ZONE',
     PortfolioBuilder = 'PORTFOLIO_BUILDER',
     ReferralZone = 'REFERRAL_ZONE',
