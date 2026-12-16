@@ -61,6 +61,37 @@ export interface Job {
     tags: string[];
     recommended: boolean;
     region?: 'North America' | 'Europe' | 'Asia' | 'South America' | 'Africa' | 'Australia';
+    docId?: string; // Firestore document id (absent for sample listings)
+    employerId?: string;
+}
+
+export type ApplicationStatus = 'New' | 'Shortlisted' | 'Rejected' | 'Hired';
+
+export interface JobApplication {
+    id: string;
+    jobDocId: string;
+    jobTitle: string;
+    company: string;
+    employerId: string;
+    seekerId: string;
+    candidateName: string;
+    candidateEmail: string;
+    candidatePhone: string;
+    coverNote: string;
+    resumeUrl: string;
+    resumeName: string;
+    status: ApplicationStatus;
+    appliedAt: number; // epoch ms
+}
+
+export interface AppNotification {
+    id: string;
+    toUserId: string;
+    fromUserId: string;
+    message: string;
+    applicationId: string;
+    read: boolean;
+    createdAt: number;
 }
 
 export interface Project {

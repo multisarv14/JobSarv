@@ -25,6 +25,8 @@ const toJob = (id: string, data: Record<string, unknown>): Job => ({
     tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     recommended: data.recommended === true,
     region: data.region as Job['region'],
+    docId: id,
+    employerId: typeof data.employerId === 'string' ? data.employerId : undefined,
 });
 
 export const getJobs = async (): Promise<Job[]> => {

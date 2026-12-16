@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Job, User, Page } from '../types';
+import { auth } from '../services/firebase';
+import { applyToJob, hasApplied, MAX_RESUME_BYTES } from '../services/applicationService';
 
 interface JobDetailModalProps {
     job: Job | null;
@@ -20,17 +22,77 @@ const WorkModelIcon: React.FC<{ model: Job['workModel'] }> = ({ model }) => {
 };
 
 const JobDetailModal: React.FC<JobDetailModalProps> = ({ job, user, onClose, setCurrentPage, savedJobIds, toggleSaveJob }) => {
+    const [showForm, setShowForm] = useState(false);
+    const [alreadyApplied, setAlreadyApplied] = useState(false);
+    const [applied, setApplied] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+    const [phone, setPhone] = useState('');
+    const [coverNote, setCoverNote] = useState('');
+    const [resumeFile, setResumeFile] = useState<File | null>(null);
+
+    const jobKey = job?.docId ?? '';
+    useEffect(() => {
+        setShowForm(false);
+        setApplied(false);
+        setError('');
+        setPhone('');
+        setCoverNote('');
+        setResumeFile(null);
+        setAlreadyApplied(false);
+        const uid = auth.currentUser?.uid;
+        if (job && user?.role === 'seeker' && uid && job.docId) {
+            hasApplied(job, uid).then(setAlreadyApplied).catch(err => console.error('Failed to check application', err));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [jobKey, user?.email]);
+
     if (!job) return null;
 
     const isSaved = savedJobIds.includes(job.id);
+    const canApply = !!job.docId && !!job.employerId;
 
     const handleApply = () => {
-        if (user) {
-            alert(`Successfully applied for ${job.title} at ${job.company}!`);
-        } else {
+        if (!user) {
             setCurrentPage(Page.Login);
+            onClose();
+            return;
         }
-        onClose();
+        if (user.role !== 'seeker') {
+            setError('Only job seeker accounts can apply for jobs.');
+            return;
+        }
+        setError('');
+        setShowForm(true);
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0] ?? null;
+        if (file && file.size > MAX_RESUME_BYTES) {
+            setError('Resume must be 5 MB or smaller.');
+            event.target.value = '';
+            setResumeFile(null);
+            return;
+        }
+        setError('');
+        setResumeFile(file);
+    };
+
+    const handleSubmitApplication = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!user) return;
+        setSubmitting(true);
+        setError('');
+        try {
+            await applyToJob({ job, fullName: user.fullName, email: user.email, phone, coverNote, resumeFile });
+            setApplied(true);
+            setAlreadyApplied(true);
+            setShowForm(false);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Could not submit your application. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     const handleSave = (e: React.MouseEvent) => {
@@ -83,6 +145,36 @@ const JobDetailModal: React.FC<JobDetailModalProps> = ({ job, user, onClose, set
                     <div className="prose prose-sm max-w-none text-gray-700 whitespace-pre-wrap">
                         {job.description}
                     </div>
+
+                    {applied && (
+                        <div className="mt-6 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+                            Application submitted. Track its status under Applications in your dashboard.
+                        </div>
+                    )}
+
+                    {showForm && (
+                        <form onSubmit={handleSubmitApplication} className="mt-6 space-y-4 rounded-lg border border-indigo-100 bg-indigo-50/50 p-4">
+                            <h3 className="text-lg font-bold text-gray-800">Apply for {job.title}</h3>
+                            <p className="text-sm text-gray-600">Your name and email ({user?.fullName}, {user?.email}) are sent from your profile. Add a resume to stand out.</p>
+                            <label className="block text-sm font-medium text-gray-700">Phone
+                                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="mt-1 w-full rounded-md border border-gray-300 p-2" />
+                            </label>
+                            <label className="block text-sm font-medium text-gray-700">Resume (PDF, DOC or DOCX, up to 5 MB, optional)
+                                <input type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={handleFileChange} className="mt-1 block w-full text-sm" />
+                            </label>
+                            <label className="block text-sm font-medium text-gray-700">Cover note (optional)
+                                <textarea rows={3} maxLength={1000} value={coverNote} onChange={e => setCoverNote(e.target.value)} className="mt-1 w-full rounded-md border border-gray-300 p-2" />
+                            </label>
+                            <div className="flex gap-3">
+                                <button type="submit" disabled={submitting} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+                                    {submitting ? 'Submitting...' : 'Submit application'}
+                                </button>
+                                <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100">Cancel</button>
+                            </div>
+                        </form>
+                    )}
+
+                    {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
                 </div>
 
                 {/* Footer */}
@@ -96,8 +188,13 @@ const JobDetailModal: React.FC<JobDetailModalProps> = ({ job, user, onClose, set
                         </svg>
                         {isSaved ? 'Saved' : 'Save Job'}
                     </button>
-                    <button onClick={handleApply} className="px-5 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm hover:shadow-md">
-                        Apply Now
+                    <button
+                        onClick={handleApply}
+                        disabled={alreadyApplied || !canApply || showForm}
+                        title={!canApply ? 'Sample listing - applications are not available' : undefined}
+                        className="px-5 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm hover:shadow-md disabled:bg-gray-300 disabled:shadow-none disabled:cursor-not-allowed"
+                    >
+                        {alreadyApplied ? 'Applied' : 'Apply Now'}
                     </button>
                 </div>
             </div>

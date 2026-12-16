@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Resumes: a seeker may upload only into their own folder (PDF/DOC/DOCX, max 5 MB).
+    // The employer opens the file through the download URL saved on the application,
+    // which only the seeker and that job's employer can read in Firestore.
+    match /resumes/{userId}/{jobId}/{fileName} {
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType in [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ];
+      allow read: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

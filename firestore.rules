@@ -37,5 +37,46 @@ service cloud.firestore {
         && (resource.data.employerId == request.auth.uid || isAdmin());
     }
 
+    match /applications/{applicationId} {
+      // A seeker creates only their own application, once per job:
+      // the id is jobDocId_seekerUid and the rules never allow a seeker update.
+      allow create: if signedIn()
+        && request.resource.data.seekerId == request.auth.uid
+        && applicationId == request.resource.data.jobDocId + '_' + request.auth.uid
+        && request.resource.data.status == 'New'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'seeker'
+        && exists(/databases/$(database)/documents/jobs/$(request.resource.data.jobDocId))
+        && request.resource.data.employerId == get(/databases/$(database)/documents/jobs/$(request.resource.data.jobDocId)).data.employerId;
+
+      allow read: if signedIn()
+        && (resource.data.seekerId == request.auth.uid
+          || resource.data.employerId == request.auth.uid
+          || isAdmin());
+
+      // Only the job's employer (or admin) changes the status; no other field may change.
+      allow update: if signedIn()
+        && (resource.data.employerId == request.auth.uid || isAdmin())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['New', 'Shortlisted', 'Rejected', 'Hired'];
+
+      allow delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow create: if signedIn()
+        && request.resource.data.fromUserId == request.auth.uid
+        && request.resource.data.read == false
+        && exists(/databases/$(database)/documents/applications/$(request.resource.data.applicationId))
+        && (get(/databases/$(database)/documents/applications/$(request.resource.data.applicationId)).data.seekerId == request.auth.uid
+          || get(/databases/$(database)/documents/applications/$(request.resource.data.applicationId)).data.employerId == request.auth.uid);
+
+      allow read: if signedIn() && resource.data.toUserId == request.auth.uid;
+
+      allow update: if signedIn() && resource.data.toUserId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+
+      allow delete: if false;
+    }
+
   }
 }
