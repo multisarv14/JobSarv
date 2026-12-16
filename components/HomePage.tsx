@@ -171,7 +171,7 @@ const HomePage: React.FC<HomePageProps> = ({ user, setCurrentPage, savedJobIds, 
                                 <CheckCircle className="h-5 w-5 text-white" />
                             </div>
                             <h3 className="text-lg font-bold mb-2">Land Offer</h3>
-                            <p className="text-xs text-gray-400 leading-relaxed font-medium">Ace the interview with prep from our AI Career Coach and sign that offer with confidence.</p>
+                            <p className="text-xs text-gray-400 leading-relaxed font-medium">Ace the interview with prep resources and sign that offer with confidence.</p>
                         </motion.div>
                     </div>
                 </div>

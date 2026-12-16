@@ -18,7 +18,7 @@ const Footer: React.FC<{ setCurrentPage?: (page: Page) => void }> = ({ setCurren
                             </svg>
                             <span className="text-lg font-bold text-gray-800">JobSarv</span>
                         </div>
-                        <p className="text-gray-500 text-xs">Your AI-powered partner in career advancement.</p>
+                        <p className="text-gray-500 text-xs">Your partner in career advancement.</p>
                     </div>
                     <div className="mt-6 grid grid-cols-2 gap-4 xl:mt-0 xl:col-span-2">
                         <div className="grid grid-cols-2 gap-4">
