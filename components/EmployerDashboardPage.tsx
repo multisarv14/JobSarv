@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { User, Application, EmployerJob, Plan, Candidate, MessageThread, ChatMessage, Job } from '../types';
-import { MOCK_EMPLOYER_JOBS, MOCK_APPLICATIONS, EMPLOYER_PLANS, MOCK_CANDIDATES, MOCK_MESSAGE_THREADS, MOCK_CHAT_HISTORY } from '../constants';
+import { MOCK_APPLICATIONS, EMPLOYER_PLANS, MOCK_CANDIDATES, MOCK_MESSAGE_THREADS, MOCK_CHAT_HISTORY } from '../constants';
 import { auth } from '../services/firebase';
-import { createJob } from '../services/jobService';
+import { closeJob, createJob, deleteEmployerJob, getEmployerJobs, JobInput, reopenJob, updateJob } from '../services/jobService';
+import { CompanyFields, getCompanyProfile, saveCompanyProfile } from '../services/companyService';
 
 interface EmployerDashboardPageProps {
     user: User;
@@ -56,43 +57,60 @@ const StatCard: React.FC<{ title: string; value: string | number; icon: React.Re
     </div>
 );
 
-const DashboardSection: React.FC<{ user: User }> = ({ user }) => (
-    <div className="space-y-8">
-        <div className="bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 p-4 rounded-md shadow-sm">
-            <h4 className="font-bold">Welcome back, {user.fullName}!</h4>
-            <p>Here's a quick overview of your hiring activity.</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard title="Active Jobs" value={MOCK_EMPLOYER_JOBS.filter(j => j.status === 'Active').length} icon={ICONS.jobs} color="border-indigo-500" />
-            <StatCard title="New Applications" value={MOCK_APPLICATIONS.filter(a => a.status === 'New').length} icon={ICONS.applications} color="border-sky-500" />
-            <StatCard title="Candidates to Review" value="8" icon={ICONS.resumes} color="border-red-500" />
-            <StatCard title="Unread Messages" value={MOCK_MESSAGE_THREADS.reduce((sum, t) => sum + t.unreadCount, 0)} icon={ICONS.messages} color="border-purple-500" />
-        </div>
-        <div className="bg-white p-6 rounded-lg shadow-sm">
-            <h3 className="text-xl font-semibold text-gray-800 mb-4">Recent Applications</h3>
-            <div className="overflow-x-auto">
-                <table className="w-full text-left min-w-[600px]">
-                    <tbody>
-                        {MOCK_APPLICATIONS.slice(0, 4).map(app => (
-                            <tr key={app.id} className="border-b last:border-b-0">
-                                <td className="p-3 flex items-center gap-3">
-                                    <img src={app.candidatePhoto} alt={app.candidateName} className="w-10 h-10 rounded-full" />
-                                    <div>
-                                        <p className="font-medium text-gray-800">{app.candidateName}</p>
-                                        <p className="text-sm text-gray-500">{app.experience} experience</p>
-                                    </div>
-                                </td>
-                                <td className="p-3 text-gray-700">{app.jobTitle}</td>
-                                <td className="p-3 text-gray-500">{app.appliedDate}</td>
-                                <td className="p-3"><span className="px-2 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-800">{app.status}</span></td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+const STATUS_BADGE: Record<string, string> = {
+    pending: 'bg-yellow-100 text-yellow-800',
+    approved: 'bg-green-100 text-green-800',
+    rejected: 'bg-red-100 text-red-800',
+    closed: 'bg-gray-200 text-gray-700',
+};
+const STATUS_LABEL: Record<string, string> = { pending: 'Pending approval', approved: 'Live', rejected: 'Rejected', closed: 'Closed' };
+
+const DashboardSection: React.FC<{ user: User }> = ({ user }) => {
+    const [jobs, setJobs] = useState<Job[] | null>(null);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        const uid = auth.currentUser?.uid;
+        if (!uid) return;
+        getEmployerJobs(uid).then(setJobs).catch(loadError => {
+            console.error('Failed to load jobs:', loadError);
+            setError('Your job statistics could not be loaded.');
+        });
+    }, []);
+
+    const count = (status: string) => (jobs || []).filter(job => job.status === status).length;
+
+    return (
+        <div className="space-y-8">
+            <div className="bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 p-4 rounded-md shadow-sm">
+                <h4 className="font-bold">Welcome back, {user.fullName}!</h4>
+                <p>Here's a quick overview of your job postings.</p>
+            </div>
+            {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <StatCard title="Live Jobs" value={jobs ? count('approved') : '-'} icon={ICONS.jobs} color="border-green-500" />
+                <StatCard title="Pending Approval" value={jobs ? count('pending') : '-'} icon={ICONS.post} color="border-yellow-500" />
+                <StatCard title="Rejected" value={jobs ? count('rejected') : '-'} icon={ICONS.reports} color="border-red-500" />
+                <StatCard title="Closed" value={jobs ? count('closed') : '-'} icon={ICONS.subscriptions} color="border-gray-400" />
+            </div>
+            <div className="bg-white p-6 rounded-lg shadow-sm">
+                <h3 className="text-xl font-semibold text-gray-800 mb-4">Recent Jobs</h3>
+                {jobs && jobs.length === 0 && <p className="text-sm text-gray-500">You have not posted any jobs yet.</p>}
+                <div className="divide-y">
+                    {(jobs || []).slice(0, 5).map(job => (
+                        <div key={job.docId} className="flex items-center justify-between gap-3 py-3">
+                            <div className="min-w-0">
+                                <p className="truncate font-medium text-gray-800">{job.title}</p>
+                                <p className="truncate text-sm text-gray-500">{job.location}</p>
+                            </div>
+                            <span className={`px-2 py-1 text-xs font-bold rounded-full ${STATUS_BADGE[job.status || 'pending']}`}>{STATUS_LABEL[job.status || 'pending']}</span>
+                        </div>
+                    ))}
+                </div>
             </div>
         </div>
-    </div>
-);
+    );
+};
 
 const ApplicationsSection: React.FC = () => {
     const getStatusBadge = (status: Application['status']) => {
@@ -254,12 +272,17 @@ const PlaceholderSection: React.FC<{title: string}> = ({title}) => (
     </div>
 );
 
-const PostJobSection: React.FC = () => {
-    const [form, setForm] = useState({
-        title: '', company: '', location: '', type: 'Full-time' as Job['type'],
-        workModel: 'Hybrid' as Job['workModel'], experienceLevel: 'Mid-level' as Job['experienceLevel'],
-        salary: '', minSalary: '', maxSalary: '', description: '', tags: '',
-    });
+const toForm = (job?: Job | null) => ({
+    title: job?.title || '', company: job?.company || '', location: job?.location || '',
+    type: (job?.type || 'Full-time') as Job['type'],
+    workModel: (job?.workModel || 'Hybrid') as Job['workModel'],
+    experienceLevel: (job?.experienceLevel || 'Mid-level') as Job['experienceLevel'],
+    salary: job?.salary || '', minSalary: job?.minSalary ? String(job.minSalary) : '', maxSalary: job?.maxSalary ? String(job.maxSalary) : '',
+    description: job?.description || '', tags: job?.tags.join(', ') || '',
+});
+
+const PostJobSection: React.FC<{ editJob: Job | null; onDone: () => void }> = ({ editJob, onDone }) => {
+    const [form, setForm] = useState(toForm(editJob));
     const [isSaving, setIsSaving] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
@@ -282,20 +305,27 @@ const PostJobSection: React.FC = () => {
             return;
         }
 
+        const input: JobInput = {
+            title: form.title.trim(), company: form.company.trim(), location: form.location.trim(),
+            type: form.type, workModel: form.workModel, experienceLevel: form.experienceLevel,
+            salary: form.salary.trim(), minSalary: Number(form.minSalary) || 0, maxSalary: Number(form.maxSalary) || 0,
+            description: form.description.trim(), tags: form.tags.split(',').map(tag => tag.trim()).filter(Boolean),
+            logo: editJob?.logo || `https://picsum.photos/seed/${form.company.trim()}/100`, recommended: editJob?.recommended || false,
+        };
+
         setIsSaving(true);
         try {
-            await createJob({
-                title: form.title.trim(), company: form.company.trim(), location: form.location.trim(),
-                type: form.type, workModel: form.workModel, experienceLevel: form.experienceLevel,
-                salary: form.salary.trim(), minSalary: Number(form.minSalary) || 0, maxSalary: Number(form.maxSalary) || 0,
-                description: form.description.trim(), tags: form.tags.split(',').map(tag => tag.trim()).filter(Boolean),
-                logo: `https://picsum.photos/seed/${form.company.trim()}/100`, recommended: false,
-            }, employerId);
+            if (editJob?.docId) {
+                await updateJob(editJob.docId, input);
+                onDone();
+                return;
+            }
+            await createJob(input, employerId);
             setForm(current => ({ ...current, title: '', location: '', salary: '', minSalary: '', maxSalary: '', description: '', tags: '' }));
-            setMessage('Job posted successfully. It is now visible in Find Jobs.');
+            setMessage('Job submitted. It will appear in Find Jobs after an admin approves it.');
         } catch (submitError) {
-            console.error('Failed to post job:', submitError);
-            setError('The job could not be posted. Please try again.');
+            console.error('Failed to save job:', submitError);
+            setError('The job could not be saved. Please try again.');
         } finally {
             setIsSaving(false);
         }
@@ -303,8 +333,8 @@ const PostJobSection: React.FC = () => {
 
     return (
         <div className="bg-white p-8 rounded-lg shadow-sm max-w-4xl">
-            <h2 className="text-3xl font-bold text-gray-800 mb-2">Post a New Job</h2>
-            <p className="text-gray-500 mb-6">Add a role and publish it to the Jobsarv listing.</p>
+            <h2 className="text-3xl font-bold text-gray-800 mb-2">{editJob ? 'Edit Job' : 'Post a New Job'}</h2>
+            <p className="text-gray-500 mb-6">{editJob ? 'Saving sends the job back for admin approval.' : 'New jobs go to Pending and become public once an admin approves them.'}</p>
             {message && <p className="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">{message}</p>}
             {error && <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -319,15 +349,144 @@ const PostJobSection: React.FC = () => {
                 <label className="text-sm font-medium text-gray-700">Maximum salary<input type="number" value={form.maxSalary} onChange={event => updateField('maxSalary', event.target.value)} className="mt-1 w-full rounded-md border-gray-300" /></label>
                 <label className="md:col-span-2 text-sm font-medium text-gray-700">Skills, comma separated<input value={form.tags} onChange={event => updateField('tags', event.target.value)} placeholder="React, TypeScript, APIs" className="mt-1 w-full rounded-md border-gray-300" /></label>
                 <label className="md:col-span-2 text-sm font-medium text-gray-700">Description *<textarea value={form.description} onChange={event => updateField('description', event.target.value)} rows={6} className="mt-1 w-full rounded-md border-gray-300" required /></label>
-                <button type="submit" disabled={isSaving} className="md:col-span-2 justify-self-start rounded-md bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-400">{isSaving ? 'Publishing...' : 'Publish Job'}</button>
+                <button type="submit" disabled={isSaving} className="md:col-span-2 justify-self-start rounded-md bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-400">{isSaving ? 'Saving...' : editJob ? 'Save Changes' : 'Submit for Approval'}</button>
             </form>
         </div>
     );
 };
 
 
+const ManageJobsSection: React.FC<{ onEdit: (job: Job) => void }> = ({ onEdit }) => {
+    const [jobs, setJobs] = useState<Job[] | null>(null);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        const uid = auth.currentUser?.uid;
+        if (!uid) return;
+        getEmployerJobs(uid).then(setJobs).catch(loadError => {
+            console.error('Failed to load jobs:', loadError);
+            setError('Your jobs could not be loaded.');
+        });
+    }, []);
+
+    const change = async (job: Job, action: () => Promise<unknown>, next: Job['status'] | 'deleted') => {
+        setError('');
+        try {
+            await action();
+            setJobs(current => (current || []).flatMap(item => item.docId !== job.docId ? [item] : next === 'deleted' ? [] : [{ ...item, status: next }]));
+        } catch (actionError) {
+            console.error('Job update failed:', actionError);
+            setError('That change failed. Please try again.');
+        }
+    };
+
+    return (
+        <div className="bg-white p-8 rounded-lg shadow-sm">
+            <h2 className="text-3xl font-bold text-gray-800 mb-6 border-b pb-4">Manage Jobs</h2>
+            {error && <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            {jobs === null && !error && <p className="text-gray-500">Loading...</p>}
+            {jobs && jobs.length === 0 && <p className="text-gray-500">You have not posted any jobs yet.</p>}
+            <div className="divide-y">
+                {(jobs || []).map(job => {
+                    const status = job.status || 'pending';
+                    return (
+                        <div key={job.docId} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                            <div className="min-w-0">
+                                <p className="truncate font-semibold text-gray-800">{job.title}</p>
+                                <p className="truncate text-sm text-gray-500">{job.company} · {job.location}</p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <span className={`px-2 py-1 text-xs font-bold rounded-full ${STATUS_BADGE[status]}`}>{STATUS_LABEL[status]}</span>
+                                <button onClick={() => onEdit(job)} className="text-sm font-medium text-indigo-600 hover:text-indigo-900">Edit</button>
+                                {status === 'closed'
+                                    ? <button onClick={() => change(job, () => reopenJob(job.docId!), 'pending')} className="text-sm font-medium text-gray-600 hover:text-gray-900">Reopen</button>
+                                    : <button onClick={() => change(job, () => closeJob(job.docId!), 'closed')} className="text-sm font-medium text-gray-600 hover:text-gray-900">Close</button>}
+                                <button onClick={() => { if (window.confirm(`Delete ${job.title}?`)) change(job, () => deleteEmployerJob(job.docId!), 'deleted'); }} className="text-sm font-medium text-red-600 hover:text-red-800">Delete</button>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+};
+
+const EMPTY_COMPANY: CompanyFields = { name: '', website: '', location: '', industry: '', size: '', about: '' };
+
+const CompanyProfileSection: React.FC = () => {
+    const [form, setForm] = useState<CompanyFields>(EMPTY_COMPANY);
+    const [status, setStatus] = useState<string | null>(null);
+    const [loaded, setLoaded] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [message, setMessage] = useState('');
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        const uid = auth.currentUser?.uid;
+        if (!uid) return;
+        getCompanyProfile(uid).then(profile => {
+            if (profile) {
+                const { id, status: profileStatus, ...fields } = profile;
+                setForm(fields);
+                setStatus(profileStatus);
+            }
+        }).catch(loadError => {
+            console.error('Failed to load company profile:', loadError);
+            setError('Your company profile could not be loaded.');
+        }).finally(() => setLoaded(true));
+    }, []);
+
+    const updateField = (field: keyof CompanyFields, value: string) => setForm(current => ({ ...current, [field]: value }));
+
+    const handleSubmit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        setMessage('');
+        setError('');
+        const uid = auth.currentUser?.uid;
+        if (!uid) {
+            setError('Your session has expired. Please sign in again.');
+            return;
+        }
+        setIsSaving(true);
+        try {
+            await saveCompanyProfile(uid, { ...form, name: form.name.trim() }, status !== null);
+            if (status === null) setStatus('pending');
+            setMessage('Company profile saved.');
+        } catch (saveError) {
+            console.error('Failed to save company profile:', saveError);
+            setError('The profile could not be saved. Please try again.');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const input = 'mt-1 w-full rounded-md border-gray-300';
+    return (
+        <div className="bg-white p-8 rounded-lg shadow-sm max-w-4xl">
+            <div className="mb-6 flex flex-wrap items-center gap-3">
+                <h2 className="text-3xl font-bold text-gray-800">Company Profile</h2>
+                {status && <span className={`px-2 py-1 text-xs font-bold rounded-full ${STATUS_BADGE[status]}`}>{STATUS_LABEL[status]}</span>}
+            </div>
+            {message && <p className="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">{message}</p>}
+            {error && <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            {loaded && (
+                <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <label className="md:col-span-2 text-sm font-medium text-gray-700">Company name *<input value={form.name} onChange={event => updateField('name', event.target.value)} className={input} required /></label>
+                    <label className="text-sm font-medium text-gray-700">Website<input value={form.website} onChange={event => updateField('website', event.target.value)} className={input} /></label>
+                    <label className="text-sm font-medium text-gray-700">Location<input value={form.location} onChange={event => updateField('location', event.target.value)} className={input} /></label>
+                    <label className="text-sm font-medium text-gray-700">Industry<input value={form.industry} onChange={event => updateField('industry', event.target.value)} className={input} /></label>
+                    <label className="text-sm font-medium text-gray-700">Company size<input value={form.size} onChange={event => updateField('size', event.target.value)} className={input} /></label>
+                    <label className="md:col-span-2 text-sm font-medium text-gray-700">About<textarea value={form.about} onChange={event => updateField('about', event.target.value)} rows={5} className={input} /></label>
+                    <button type="submit" disabled={isSaving} className="md:col-span-2 justify-self-start rounded-md bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:bg-indigo-400">{isSaving ? 'Saving...' : 'Save Profile'}</button>
+                </form>
+            )}
+        </div>
+    );
+};
+
 const EmployerDashboardPage: React.FC<EmployerDashboardPageProps> = ({ user, initialSection, setInitialSection }) => {
     const [activeSection, setActiveSection] = useState(initialSection || 'dashboard-section');
+    const [editingJob, setEditingJob] = useState<Job | null>(null);
 
     useEffect(() => {
         if (initialSection) {
@@ -339,12 +498,12 @@ const EmployerDashboardPage: React.FC<EmployerDashboardPageProps> = ({ user, ini
     const renderSection = () => {
         switch (activeSection) {
             case 'dashboard-section': return <DashboardSection user={user} />;
-            case 'post-job-section': return <PostJobSection />;
-            case 'manage-jobs-section': return <PlaceholderSection title="Manage Jobs" />;
+            case 'post-job-section': return <PostJobSection key={editingJob?.docId || 'new'} editJob={editingJob} onDone={() => { setEditingJob(null); setActiveSection('manage-jobs-section'); }} />;
+            case 'manage-jobs-section': return <ManageJobsSection onEdit={job => { setEditingJob(job); setActiveSection('post-job-section'); }} />;
             case 'applications-section': return <ApplicationsSection />;
             case 'browse-resumes-section': return <BrowseResumesSection />;
             case 'messages-section': return <MessagesSection />;
-            case 'company-profile-section': return <PlaceholderSection title="Company Profile" />;
+            case 'company-profile-section': return <CompanyProfileSection />;
             case 'reports-analytics-section': return <PlaceholderSection title="Reports & Analytics" />;
             case 'subscriptions-section': return <PlaceholderSection title="Subscriptions" />;
             default: return <DashboardSection user={user} />;
@@ -362,7 +521,7 @@ const EmployerDashboardPage: React.FC<EmployerDashboardPageProps> = ({ user, ini
                 </div>
                 <nav className="flex flex-wrap gap-2 lg:block lg:space-y-2">
                     <SidebarLink icon="dashboard" label="Dashboard" sectionId="dashboard-section" activeSection={activeSection} onClick={() => setActiveSection('dashboard-section')} />
-                    <SidebarLink icon="post" label="Post a Job" sectionId="post-job-section" activeSection={activeSection} onClick={() => setActiveSection('post-job-section')} />
+                    <SidebarLink icon="post" label="Post a Job" sectionId="post-job-section" activeSection={activeSection} onClick={() => { setEditingJob(null); setActiveSection('post-job-section'); }} />
                     <SidebarLink icon="jobs" label="Manage Jobs" sectionId="manage-jobs-section" activeSection={activeSection} onClick={() => setActiveSection('manage-jobs-section')} />
                     <SidebarLink icon="applications" label="Applications" sectionId="applications-section" activeSection={activeSection} onClick={() => setActiveSection('applications-section')} />
                     <SidebarLink icon="resumes" label="Browse Resumes" sectionId="browse-resumes-section" activeSection={activeSection} onClick={() => setActiveSection('browse-resumes-section')} />

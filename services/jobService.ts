@@ -1,6 +1,7 @@
 import {
     addDoc,
     collection,
+    deleteDoc,
     doc,
     getDocs,
     query,
@@ -63,6 +64,8 @@ export const createJob = async (job: JobInput, employerId: string) => {
     });
     return id;
 };
+
+export const deleteEmployerJob = (docId: string) => deleteDoc(doc(db, 'jobs', docId));
 
 // Editing sends the job back to moderation.
 export const updateJob = (docId: string, job: JobInput) =>
