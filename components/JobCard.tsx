@@ -86,16 +86,6 @@ const JobCard: React.FC<JobCardProps> = ({ job, matchInfo, variant = 'default', 
             onClick={() => onViewDetails?.(job)}
             className="relative bg-white p-6 rounded-xl border border-gray-200 hover:shadow-[0_14px_35px_rgba(30,41,59,0.12)] hover:border-orange-300 transition-all duration-300 group cursor-pointer"
         >
-            {job.recommended && !matchInfo && (
-                 <div className="absolute top-0 right-0 -mt-3 -mr-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg">
-                       <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
-                         <path fillRule="evenodd" d="M5 2a1 1 0 011 1v1h1a1 1 0 010 2H6v1a1 1 0 01-2 0V6H3a1 1 0 010-2h1V3a1 1 0 011-1zm10 2a1 1 0 011 1v1h1a1 1 0 110 2h-1v1a1 1 0 11-2 0V8h-1a1 1 0 110-2h1V5a1 1 0 011-1zM5.293 9.293a1 1 0 011.414 0L10 12.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                       </svg>
-                    </span>
-                     <span className="absolute top-full right-0 mt-1 text-xs font-semibold text-indigo-600 bg-indigo-100 px-2 py-0.5 rounded-full whitespace-nowrap">AI Recommended</span>
-                </div>
-            )}
             <div className="flex items-start space-x-4">
                 <div className="flex-shrink-0">
                     <img src={job.logo} alt={`${job.company} logo`} className="w-16 h-16 rounded-lg object-cover border border-gray-100" />
