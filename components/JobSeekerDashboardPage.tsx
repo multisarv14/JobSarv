@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { User, Page, AppliedJob, Job, Plan } from '../types';
-import { MOCK_APPLIED_JOBS, MOCK_JOBS, JOB_SEEKER_PLANS } from '../constants';
+import { User, Page, Job, Plan } from '../types';
+import { MOCK_JOBS, JOB_SEEKER_PLANS } from '../constants';
 import JobCard from './JobCard';
+import MyApplicationsSection from './MyApplicationsSection';
 
 interface JobSeekerDashboardPageProps {
     user: User;
@@ -76,54 +77,6 @@ const DashboardSection: React.FC<{ user: User; setCurrentPage: (page: Page) => v
         </div>
     </div>
 );
-
-const ApplicationsSection: React.FC = () => {
-    const getStatusBadge = (status: AppliedJob['status']) => {
-        switch (status) {
-            case 'Applied': return 'bg-blue-100 text-blue-800';
-            case 'Under Review': return 'bg-yellow-100 text-yellow-800';
-            case 'Interview': return 'bg-green-100 text-green-800';
-            case 'Not Selected': return 'bg-red-100 text-red-800';
-            default: return 'bg-gray-100 text-gray-800';
-        }
-    };
-
-    return (
-        <div className="bg-white p-8 rounded-lg shadow-sm">
-            <h2 className="text-3xl font-bold text-gray-800 mb-6 border-b pb-4">My Applications</h2>
-            <div className="overflow-x-auto">
-                <table className="w-full text-left min-w-[600px]">
-                    <thead className="bg-gray-50">
-                        <tr>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Job Title</th>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Company</th>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Applied</th>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Status</th>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {MOCK_APPLIED_JOBS.map(job => (
-                            <tr key={job.id} className="border-b hover:bg-gray-50">
-                                <td className="p-3 text-gray-800 font-medium">{job.title}</td>
-                                <td className="p-3 text-gray-700">{job.company}</td>
-                                <td className="p-3 text-gray-500">{job.applied}</td>
-                                <td className="p-3">
-                                    <span className={`px-2 py-1 text-xs font-bold rounded-full ${getStatusBadge(job.status)}`}>
-                                        {job.status}
-                                    </span>
-                                </td>
-                                <td className="p-3">
-                                    <button className="text-indigo-600 hover:text-indigo-900 text-sm font-medium">View</button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    );
-};
 
 const SavedJobsSection: React.FC<{
     user: User;
@@ -258,7 +211,7 @@ const JobSeekerDashboardPage: React.FC<JobSeekerDashboardPageProps> = ({ user, s
             case 'dashboard-section': 
                 return <DashboardSection user={user} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={setSelectedJobForModal} />;
             case 'applications-section': 
-                return <ApplicationsSection />;
+                return <MyApplicationsSection />;
             case 'saved-jobs-section': 
                 return <SavedJobsSection user={user} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={setSelectedJobForModal} />;
             case 'subscriptions-section':

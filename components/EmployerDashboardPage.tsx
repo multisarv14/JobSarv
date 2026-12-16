@@ -3,6 +3,7 @@ import { User, Application, EmployerJob, Plan, Candidate, MessageThread, ChatMes
 import { MOCK_EMPLOYER_JOBS, MOCK_APPLICATIONS, EMPLOYER_PLANS, MOCK_CANDIDATES, MOCK_MESSAGE_THREADS, MOCK_CHAT_HISTORY } from '../constants';
 import { auth } from '../services/firebase';
 import { createJob } from '../services/jobService';
+import EmployerApplicationsSection from './EmployerApplicationsSection';
 
 interface EmployerDashboardPageProps {
     user: User;
@@ -93,61 +94,6 @@ const DashboardSection: React.FC<{ user: User }> = ({ user }) => (
         </div>
     </div>
 );
-
-const ApplicationsSection: React.FC = () => {
-    const getStatusBadge = (status: Application['status']) => {
-        switch (status) {
-            case 'New': return 'bg-blue-100 text-blue-800';
-            case 'Reviewed': return 'bg-yellow-100 text-yellow-800';
-            case 'Shortlisted': return 'bg-purple-100 text-purple-800';
-            case 'Interview': return 'bg-green-100 text-green-800';
-            case 'Rejected': return 'bg-red-100 text-red-800';
-            default: return 'bg-gray-100 text-gray-800';
-        }
-    };
-    return (
-        <div className="bg-white p-8 rounded-lg shadow-sm">
-            <h2 className="text-3xl font-bold text-gray-800 mb-6 border-b pb-4">Manage Applications</h2>
-            <div className="overflow-x-auto">
-                <table className="w-full text-left min-w-[600px]">
-                    <thead className="bg-gray-50">
-                        <tr>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Candidate</th>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Applied For</th>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Date Applied</th>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Status</th>
-                            <th className="p-3 text-sm font-semibold text-gray-600">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {MOCK_APPLICATIONS.map(app => (
-                            <tr key={app.id} className="border-b hover:bg-gray-50">
-                                <td className="p-3 flex items-center gap-3">
-                                    <img src={app.candidatePhoto} alt={app.candidateName} className="w-10 h-10 rounded-full" />
-                                    <div>
-                                        <p className="font-medium text-gray-800">{app.candidateName}</p>
-                                        <p className="text-sm text-gray-500">{app.experience} experience</p>
-                                    </div>
-                                </td>
-                                <td className="p-3 text-gray-700">{app.jobTitle}</td>
-                                <td className="p-3 text-gray-500">{app.appliedDate}</td>
-                                <td className="p-3">
-                                    <span className={`px-2 py-1 text-xs font-bold rounded-full ${getStatusBadge(app.status)}`}>
-                                        {app.status}
-                                    </span>
-                                </td>
-                                <td className="p-3 space-x-2">
-                                    <button className="text-indigo-600 hover:text-indigo-900 text-sm font-medium">View</button>
-                                    <button className="text-gray-500 hover:text-gray-800 text-sm font-medium">Message</button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    );
-};
 
 const BrowseResumesSection: React.FC = () => (
     <div className="bg-white p-8 rounded-lg shadow-sm">
@@ -341,7 +287,7 @@ const EmployerDashboardPage: React.FC<EmployerDashboardPageProps> = ({ user, ini
             case 'dashboard-section': return <DashboardSection user={user} />;
             case 'post-job-section': return <PostJobSection />;
             case 'manage-jobs-section': return <PlaceholderSection title="Manage Jobs" />;
-            case 'applications-section': return <ApplicationsSection />;
+            case 'applications-section': return <EmployerApplicationsSection />;
             case 'browse-resumes-section': return <BrowseResumesSection />;
             case 'messages-section': return <MessagesSection />;
             case 'company-profile-section': return <PlaceholderSection title="Company Profile" />;

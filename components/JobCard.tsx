@@ -38,7 +38,8 @@ const JobCard: React.FC<JobCardProps> = ({ job, matchInfo, variant = 'default', 
     const handleApply = (e: React.MouseEvent) => {
         e.stopPropagation();
         if (user) {
-            alert(`Successfully applied for ${job.title} at ${job.company}!`);
+            // The detail modal holds the real application form.
+            onViewDetails?.(job);
         } else {
             setCurrentPage(Page.Login);
         }
