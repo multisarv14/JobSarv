@@ -19,6 +19,9 @@ import CompaniesPage from './components/CompaniesPage';
 import SalaryInsightsPage from './components/SalaryInsightsPage';
 import AboutContactPage from './components/AboutContactPage';
 import PlaceholderPage from './components/PlaceholderPage';
+import LegalPage from './components/LegalPage';
+import CookieBanner from './components/CookieBanner';
+import { initAnalytics, trackPage } from './services/analytics';
 import { auth } from './services/firebase';
 import { getCurrentUserProfile, logout } from './services/authService';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -36,22 +39,18 @@ import CommunityForumPage from './components/innovative-tools/CommunityForumPage
 
 
 const initialResumeState: Resume = {
-    fullName: 'Jane Doe',
-    email: 'jane.doe@example.com',
-    phone: '123-456-7890',
-    linkedin: 'linkedin.com/in/janedoe',
-    summary: 'A passionate and results-driven professional with over 5 years of experience in project management and software development. Seeking to leverage strong technical and leadership skills to drive innovation in a dynamic tech environment.',
-    experience: [
-        { id: 'exp1', jobTitle: 'Senior Project Manager', company: 'Tech Solutions Inc.', location: 'San Francisco, CA', startDate: 'Jan 2020', endDate: 'Present', description: '- Led a team of 10 developers in an Agile environment.\n- Managed project budgets exceeding $2M.' },
-    ],
-    education: [
-        { id: 'edu1', institution: 'State University', degree: 'Bachelor of Science', fieldOfStudy: 'Computer Science', graduationDate: 'May 2018' },
-    ],
-    skills: 'React, TypeScript, Node.js, Project Management, Agile Methodologies, Figma, SQL',
+    fullName: '',
+    email: '',
+    phone: '',
+    linkedin: '',
+    summary: '',
+    experience: [],
+    education: [],
+    skills: '',
     projects: [],
     certifications: [],
     languages: [],
-    careerGoal: 'Senior Frontend Engineer',
+    careerGoal: '',
     coverLetter: '',
 };
 
@@ -76,6 +75,15 @@ const App: React.FC = () => {
             localStorage.removeItem('jobSarv-savedJobs');
         }
     }, []);
+
+    useEffect(() => {
+        void initAnalytics();
+    }, []);
+
+    useEffect(() => {
+        trackPage(currentPage);
+        window.scrollTo(0, 0);
+    }, [currentPage]);
 
     useEffect(() => {
         return onAuthStateChanged(auth, async (firebaseUser) => {
@@ -185,6 +193,11 @@ const App: React.FC = () => {
                 return <HireViaWhatsAppPage setCurrentPage={setCurrentPage} />;
             case Page.CommunityForum:
                 return <CommunityForumPage />;
+            case Page.Terms:
+            case Page.Privacy:
+            case Page.Refund:
+            case Page.Cookies:
+                return <LegalPage page={currentPage} />;
             default:
                 return <HomePage {...commonPageProps} />;
         }
@@ -195,7 +208,8 @@ const App: React.FC = () => {
         Page.EventsWebinars, Page.CareerBlogs, Page.Companies, Page.SalaryInsights, Page.AboutContact,
         Page.NetworkingZone, Page.PortfolioBuilder, Page.ReferralZone,
         Page.InternshipsFreelance, Page.GlobalJobs, Page.DiversityInclusion,
-        Page.ScholarshipsGrants, Page.HireViaWhatsApp, Page.CommunityForum
+        Page.ScholarshipsGrants, Page.HireViaWhatsApp, Page.CommunityForum,
+        Page.Terms, Page.Privacy, Page.Refund, Page.Cookies
     ];
     const showFooter = showFooterPages.includes(currentPage);
 
@@ -206,6 +220,7 @@ const App: React.FC = () => {
                 {renderPage()}
             </main>
             {showFooter && <Footer setCurrentPage={setCurrentPage} />}
+            <CookieBanner setCurrentPage={setCurrentPage} />
              <JobDetailModal
                 job={selectedJobForModal}
                 user={user}
