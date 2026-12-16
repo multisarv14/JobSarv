@@ -59,11 +59,6 @@ const HomePage: React.FC<HomePageProps> = ({ user, setCurrentPage, savedJobIds, 
                                     Build your resume
                                 </button>
                             </motion.div>
-                            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-slate-500">
-                                <span><strong className="text-slate-900">85k+</strong> open roles</span>
-                                <span><strong className="text-slate-900">12k+</strong> companies</span>
-                                <span><strong className="text-slate-900">2.5M</strong> candidates</span>
-                            </div>
                         </div>
 
                         <motion.div initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.12 }} className="relative">

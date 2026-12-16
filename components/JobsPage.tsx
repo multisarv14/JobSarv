@@ -96,7 +96,7 @@ const JobsPage: React.FC<JobsPageProps> = ({ resume, user, setCurrentPage, saved
                                     id="location"
                                     value={location}
                                     onChange={(e) => setLocation(e.target.value)}
-                                    placeholder="e.g., San Francisco"
+                                    placeholder="e.g., Pune"
                                     className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-orange-500 focus:border-orange-500 sm:text-sm"
                                 />
                             </div>

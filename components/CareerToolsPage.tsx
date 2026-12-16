@@ -16,7 +16,7 @@ const CareerToolsPage: React.FC<{ setCurrentPage: (page: Page) => void }> = ({ s
         <div className="bg-white min-h-screen py-16">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <header className="mb-16">
-                    <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-6 tracking-tight">AI-Powered <span className="text-indigo-600">Career Arsenal</span></h1>
+                    <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-6 tracking-tight">Practical <span className="text-indigo-600">Career Arsenal</span></h1>
                     <p className="text-xl text-gray-500 max-w-2xl">Deploy our cutting-edge tools to accelerate your professional growth and visibility.</p>
                 </header>
 

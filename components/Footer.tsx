@@ -1,5 +1,6 @@
 import React from 'react';
 import { Page } from '../types';
+import { COMPANY } from '../company';
 
 const Footer: React.FC<{ setCurrentPage?: (page: Page) => void }> = ({ setCurrentPage }) => {
     const goTo = (page: Page) => (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -18,7 +19,7 @@ const Footer: React.FC<{ setCurrentPage?: (page: Page) => void }> = ({ setCurren
                             </svg>
                             <span className="text-lg font-bold text-gray-800">JobSarv</span>
                         </div>
-                        <p className="text-gray-500 text-xs">Your AI-powered partner in career advancement.</p>
+                        <p className="text-gray-500 text-xs">Jobs and career tools for India.</p>
                     </div>
                     <div className="mt-6 grid grid-cols-2 gap-4 xl:mt-0 xl:col-span-2">
                         <div className="grid grid-cols-2 gap-4">
@@ -54,14 +55,20 @@ const Footer: React.FC<{ setCurrentPage?: (page: Page) => void }> = ({ setCurren
                                 <ul className="mt-2 space-y-1.5">
                                     <li><a href="#about" onClick={goTo(Page.AboutContact)} className="text-xs text-gray-500 hover:text-indigo-600">About</a></li>
                                     <li><a href="#contact" onClick={goTo(Page.AboutContact)} className="text-xs text-gray-500 hover:text-indigo-600">Contact</a></li>
-                                    <li><a href="#terms" onClick={goTo(Page.AboutContact)} className="text-xs text-gray-500 hover:text-indigo-600">Privacy & Terms</a></li>
+                                    <li><a href="#terms" onClick={goTo(Page.Terms)} className="text-xs text-gray-500 hover:text-indigo-600">Privacy & Terms</a></li>
                                 </ul>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div className="mt-6 border-t border-gray-100 pt-4 flex flex-col sm:flex-row justify-between items-center">
-                    <p className="text-[10px] text-gray-400">&copy; 2025 JobSarv. All rights reserved.</p>
+                    <p className="text-[10px] text-gray-400">&copy; {new Date().getFullYear()} {COMPANY.legalName}. All rights reserved.</p>
+                    <ul className="mt-2 sm:mt-0 flex gap-4">
+                        <li><a href="#terms" onClick={goTo(Page.Terms)} className="text-[10px] text-gray-400 hover:text-indigo-600">Terms</a></li>
+                        <li><a href="#privacy" onClick={goTo(Page.Privacy)} className="text-[10px] text-gray-400 hover:text-indigo-600">Privacy</a></li>
+                        <li><a href="#refund" onClick={goTo(Page.Refund)} className="text-[10px] text-gray-400 hover:text-indigo-600">Refund</a></li>
+                        <li><a href="#cookies" onClick={goTo(Page.Cookies)} className="text-[10px] text-gray-400 hover:text-indigo-600">Cookies</a></li>
+                    </ul>
                 </div>
             </div>
         </footer>

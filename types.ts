@@ -28,6 +28,11 @@ export enum Page {
     ScholarshipsGrants = 'SCHOLARSHIPS_GRANTS',
     HireViaWhatsApp = 'HIRE_VIA_WHATSAPP',
     CommunityForum = 'COMMUNITY_FORUM',
+    // Legal pages
+    Terms = 'TERMS',
+    Privacy = 'PRIVACY',
+    Refund = 'REFUND',
+    Cookies = 'COOKIES',
 }
 
 export interface User {

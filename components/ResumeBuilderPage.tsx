@@ -234,7 +234,7 @@ const ResumeBuilderPage: React.FC<ResumeBuilderPageProps> = ({ resume, setResume
                                                 <input 
                                                     value={exp.location} 
                                                     onChange={(e) => setResume(prev => ({ ...prev, experience: prev.experience.map(item => item.id === exp.id ? { ...item, location: e.target.value } : item) }))} 
-                                                    placeholder="e.g., San Francisco" 
+                                                    placeholder="e.g., Pune" 
                                                     className="w-full px-2 py-1 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 outline-none"
                                                 />
                                             </div>
