@@ -17,6 +17,18 @@ dist-ssr
 .env.*
 !.env.example
 
+# Keys and service accounts (never commit)
+*.pem
+*.key
+*.p12
+*.pfx
+serviceAccount*.json
+*-service-account*.json
+*firebase-adminsdk*.json
+gha-creds-*.json
+google-services.json
+GoogleService-Info.plist
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
