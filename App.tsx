@@ -9,7 +9,7 @@ import AuthPage from './components/AuthPage';
 import EmployerDashboardPage from './components/EmployerDashboardPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
 import JobSeekerDashboardPage from './components/JobSeekerDashboardPage';
-import JobDetailModal from './components/JobDetailModal';
+import JobDetailPage from './components/JobDetailPage';
 import PricingPage from './components/PricingPage';
 import CareerToolsPage from './components/CareerToolsPage';
 import SkillHubPage from './components/SkillHubPage';
@@ -56,14 +56,41 @@ const initialResumeState: Resume = {
 };
 
 
+const parseJobRoute = (hash: string): number | null => {
+    const match = hash.match(/^#\/jobs\/(\d+)$/);
+    return match ? Number(match[1]) : null;
+};
+
 const App: React.FC = () => {
-    const [currentPage, setCurrentPage] = useState<Page>(Page.Home);
+    const [currentPage, setCurrentPageState] = useState<Page>(Page.Home);
     const [resume, setResume] = useState<Resume>(initialResumeState);
     const [user, setUser] = useState<User | null>(null);
     const [dashboardSection, setDashboardSection] = useState<string | undefined>();
     const [savedJobIds, setSavedJobIds] = useState<number[]>([]);
     const [selectedJobForResume, setSelectedJobForResume] = useState<Job | null>(null);
-    const [selectedJobForModal, setSelectedJobForModal] = useState<Job | null>(null);
+    const [openedJob, setOpenedJob] = useState<Job | null>(null);
+    const [jobRouteId, setJobRouteId] = useState<number | null>(() => parseJobRoute(window.location.hash));
+
+    useEffect(() => {
+        const onHashChange = () => setJobRouteId(parseJobRoute(window.location.hash));
+        window.addEventListener('hashchange', onHashChange);
+        return () => window.removeEventListener('hashchange', onHashChange);
+    }, []);
+
+    // Job details live on their own URL (#/jobs/<id>) so they can be shared and bookmarked.
+    const setSelectedJobForModal = (job: Job) => {
+        setOpenedJob(job);
+        window.location.hash = `/jobs/${job.id}`;
+    };
+
+    const setCurrentPage = (page: Page) => {
+        if (window.location.hash) {
+            window.history.pushState(null, '', window.location.pathname + window.location.search);
+            setJobRouteId(null);
+        }
+        setCurrentPageState(page);
+        window.scrollTo(0, 0);
+    };
 
     useEffect(() => {
         try {
@@ -123,6 +150,18 @@ const App: React.FC = () => {
 
     const renderPage = () => {
         const commonPageProps = { user, setCurrentPage, savedJobIds, toggleSaveJob, setSelectedJobForModal };
+        if (jobRouteId !== null) {
+            return <JobDetailPage
+                key={jobRouteId}
+                jobId={jobRouteId}
+                preloadedJob={openedJob?.id === jobRouteId ? openedJob : null}
+                user={user}
+                setCurrentPage={setCurrentPage}
+                savedJobIds={savedJobIds}
+                toggleSaveJob={toggleSaveJob}
+                onBack={() => setCurrentPage(Page.FindJobs)}
+            />;
+        }
         switch (currentPage) {
             case Page.Home:
                 return <HomePage {...commonPageProps} />;
@@ -197,7 +236,7 @@ const App: React.FC = () => {
         Page.InternshipsFreelance, Page.GlobalJobs, Page.DiversityInclusion,
         Page.ScholarshipsGrants, Page.HireViaWhatsApp, Page.CommunityForum
     ];
-    const showFooter = showFooterPages.includes(currentPage);
+    const showFooter = jobRouteId !== null || showFooterPages.includes(currentPage);
 
     return (
         <div className="flex flex-col min-h-screen bg-gray-50">
@@ -206,14 +245,6 @@ const App: React.FC = () => {
                 {renderPage()}
             </main>
             {showFooter && <Footer setCurrentPage={setCurrentPage} />}
-             <JobDetailModal
-                job={selectedJobForModal}
-                user={user}
-                onClose={() => setSelectedJobForModal(null)}
-                setCurrentPage={setCurrentPage}
-                savedJobIds={savedJobIds}
-                toggleSaveJob={toggleSaveJob}
-            />
         </div>
     );
 };
