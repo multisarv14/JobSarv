@@ -29,12 +29,40 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Jobs: the public sees only approved jobs. Employers create pending jobs and
+    // may only set their own jobs to pending/closed. Admins moderate.
     match /jobs/{jobId} {
-      allow read: if true;
+      allow read: if resource.data.status == 'approved'
+        || (signedIn() && resource.data.employerId == request.auth.uid)
+        || isAdmin();
+
       allow create: if signedIn()
-        && (request.resource.data.employerId == request.auth.uid || isAdmin());
-      allow update, delete: if signedIn()
-        && (resource.data.employerId == request.auth.uid || isAdmin());
+        && ((request.resource.data.employerId == request.auth.uid && request.resource.data.status == 'pending')
+          || isAdmin());
+
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.employerId == request.auth.uid
+          && request.resource.data.employerId == resource.data.employerId
+          && request.resource.data.status in ['pending', 'closed']);
+
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.employerId == request.auth.uid);
+    }
+
+    // Company profiles: one per employer (doc id = employer uid); admin approves.
+    match /companies/{companyId} {
+      allow read: if resource.data.status == 'approved' || isOwner(companyId) || isAdmin();
+
+      allow create: if isOwner(companyId)
+        && request.resource.data.employerId == request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      allow update: if isAdmin()
+        || (isOwner(companyId)
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.employerId == resource.data.employerId);
+
+      allow delete: if isAdmin();
     }
 
   }

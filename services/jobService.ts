@@ -1,19 +1,28 @@
 import {
     addDoc,
     collection,
+    doc,
     getDocs,
+    query,
     serverTimestamp,
+    updateDoc,
+    where,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Job } from '../types';
+import { Job, JobStatus } from '../types';
 
 const jobsCollection = collection(db, 'jobs');
 
-const toJob = (id: string, data: Record<string, unknown>): Job => ({
-    id: typeof data.id === 'number' ? data.id : Number(id),
+export type JobInput = Omit<Job, 'id' | 'status' | 'docId' | 'employerId'>;
+
+export const toJob = (docId: string, data: Record<string, unknown>): Job => ({
+    id: typeof data.id === 'number' ? data.id : Number(docId) || 0,
+    docId,
+    status: (['pending', 'approved', 'rejected', 'closed'].includes(String(data.status)) ? data.status : 'pending') as JobStatus,
+    employerId: String(data.employerId || ''),
     title: String(data.title || ''),
     company: String(data.company || ''),
-    logo: String(data.logo || `https://picsum.photos/seed/${id}/100`),
+    logo: String(data.logo || `https://picsum.photos/seed/${docId}/100`),
     location: String(data.location || ''),
     type: data.type as Job['type'],
     workModel: data.workModel as Job['workModel'],
@@ -27,20 +36,38 @@ const toJob = (id: string, data: Record<string, unknown>): Job => ({
     region: data.region as Job['region'],
 });
 
+const byNewest = (first: Job, second: Job) => second.id - first.id;
+
+// Public listing: only admin-approved jobs.
 export const getJobs = async (): Promise<Job[]> => {
-    const snapshot = await getDocs(jobsCollection);
-    return snapshot.docs
-        .map(document => toJob(document.id, document.data()))
-        .sort((first, second) => second.id - first.id);
+    const snapshot = await getDocs(query(jobsCollection, where('status', '==', 'approved')));
+    return snapshot.docs.map(item => toJob(item.id, item.data())).sort(byNewest);
 };
 
-export const createJob = async (job: Omit<Job, 'id'>, employerId: string) => {
+// Employer's own jobs in every status.
+export const getEmployerJobs = async (employerId: string): Promise<Job[]> => {
+    const snapshot = await getDocs(query(jobsCollection, where('employerId', '==', employerId)));
+    return snapshot.docs.map(item => toJob(item.id, item.data())).sort(byNewest);
+};
+
+// New jobs always start as pending; an admin must approve them.
+export const createJob = async (job: JobInput, employerId: string) => {
     const id = Date.now();
     await addDoc(jobsCollection, {
         ...job,
         id,
         employerId,
+        status: 'pending',
         createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
     });
     return id;
 };
+
+// Editing sends the job back to moderation.
+export const updateJob = (docId: string, job: JobInput) =>
+    updateDoc(doc(db, 'jobs', docId), { ...job, status: 'pending', updatedAt: serverTimestamp() });
+
+export const closeJob = (docId: string) => updateDoc(doc(db, 'jobs', docId), { status: 'closed', updatedAt: serverTimestamp() });
+// Reopening needs moderation again.
+export const reopenJob = (docId: string) => updateDoc(doc(db, 'jobs', docId), { status: 'pending', updatedAt: serverTimestamp() });

@@ -45,8 +45,13 @@ export interface Plan {
     role: 'seeker' | 'employer';
 }
 
+export type JobStatus = 'pending' | 'approved' | 'rejected' | 'closed';
+
 export interface Job {
     id: number;
+    docId?: string;
+    status?: JobStatus;
+    employerId?: string;
     title: string;
     company: string;
     logo: string;
