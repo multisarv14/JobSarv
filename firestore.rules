@@ -37,5 +37,37 @@ service cloud.firestore {
         && (resource.data.employerId == request.auth.uid || isAdmin());
     }
 
+    match /companies/{companyId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && (request.resource.data.ownerId == request.auth.uid || isAdmin());
+      allow update, delete: if signedIn()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /applications/{applicationId} {
+      allow create: if isOwner(request.resource.data.seekerId)
+        && request.resource.data.status == 'New'
+        && request.resource.data.jobId is string
+        && request.resource.data.employerId is string;
+
+      allow read: if signedIn()
+        && (resource.data.seekerId == request.auth.uid
+          || resource.data.employerId == request.auth.uid
+          || isAdmin());
+
+      // Employer may change only the status; admin may change anything.
+      allow update: if isAdmin() || (signedIn()
+        && resource.data.employerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));
+
+      // Seeker may withdraw their own application.
+      allow delete: if isOwner(resource.data.seekerId) || isAdmin();
+    }
+
+    // Everything else is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }
