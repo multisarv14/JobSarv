@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Job, Resume, User, Page } from '../types';
-import { MOCK_JOBS } from '../constants';
 import { getJobs } from '../services/jobService';
+import { useAsyncData } from './useAsyncData';
 import JobCard from './JobCard';
 
 interface JobsPageProps {
@@ -30,19 +30,7 @@ const JobsPage: React.FC<JobsPageProps> = ({ resume, user, setCurrentPage, saved
     const [workModel, setWorkModel] = useState('All');
     const [experienceLevel, setExperienceLevel] = useState('All');
     const [salaryRange, setSalaryRange] = useState('All');
-    const [jobs, setJobs] = useState<Job[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [loadError, setLoadError] = useState('');
-
-    useEffect(() => {
-        getJobs()
-            .then(loadedJobs => setJobs(loadedJobs.length > 0 ? loadedJobs : MOCK_JOBS))
-            .catch(error => {
-                console.error('Failed to load jobs:', error);
-                setLoadError('Jobs could not be loaded right now. Please try again later.');
-            })
-            .finally(() => setIsLoading(false));
-    }, []);
+    const { data: jobs, loading: isLoading, error: loadError, reload } = useAsyncData<Job>(getJobs);
 
     const filteredJobs = useMemo(() => {
         return jobs.filter(job => {
@@ -69,7 +57,7 @@ const JobsPage: React.FC<JobsPageProps> = ({ resume, user, setCurrentPage, saved
         <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8 animate-fade-in">
             <div className="text-center mb-12">
                 <h1 className="text-4xl font-extrabold text-gray-900">Find Your Dream Job</h1>
-                <p className="mt-4 text-lg text-gray-600">Search through thousands of open positions worldwide.</p>
+                <p className="mt-4 text-lg text-gray-600">Search open positions and apply in a few clicks.</p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -174,13 +162,14 @@ const JobsPage: React.FC<JobsPageProps> = ({ resume, user, setCurrentPage, saved
                         <div className="bg-white text-center p-12 rounded-lg shadow-md">
                             <h3 className="text-xl font-semibold text-gray-800">Unable to load jobs</h3>
                             <p className="mt-2 text-gray-500">{loadError}</p>
+                            <button onClick={reload} className="mt-4 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700">Try again</button>
                         </div>
                     ) : filteredJobs.length > 0 ? (
                         filteredJobs.map(job => <JobCard key={job.id} job={job} user={user} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onTailorResume={handleTailorResume} onViewDetails={setSelectedJobForModal} />)
                     ) : (
                         <div className="bg-white text-center p-12 rounded-lg shadow-md">
-                            <h3 className="text-xl font-semibold text-gray-800">No jobs found</h3>
-                            <p className="mt-2 text-gray-500">Try adjusting your search filters to find what you're looking for.</p>
+                            <h3 className="text-xl font-semibold text-gray-800">{jobs.length === 0 ? 'No jobs posted yet' : 'No jobs found'}</h3>
+                            <p className="mt-2 text-gray-500">{jobs.length === 0 ? 'New roles will appear here as employers publish them.' : "Try adjusting your search filters to find what you're looking for."}</p>
                         </div>
                     )}
                 </main>

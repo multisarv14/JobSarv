@@ -2,7 +2,9 @@ import {
     addDoc,
     collection,
     getDocs,
+    query,
     serverTimestamp,
+    where,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { Job } from '../types';
@@ -13,7 +15,7 @@ const toJob = (id: string, data: Record<string, unknown>): Job => ({
     id: typeof data.id === 'number' ? data.id : Number(id),
     title: String(data.title || ''),
     company: String(data.company || ''),
-    logo: String(data.logo || `https://picsum.photos/seed/${id}/100`),
+    logo: String(data.logo || ''),
     location: String(data.location || ''),
     type: data.type as Job['type'],
     workModel: data.workModel as Job['workModel'],
@@ -29,6 +31,13 @@ const toJob = (id: string, data: Record<string, unknown>): Job => ({
 
 export const getJobs = async (): Promise<Job[]> => {
     const snapshot = await getDocs(jobsCollection);
+    return snapshot.docs
+        .map(document => toJob(document.id, document.data()))
+        .sort((first, second) => second.id - first.id);
+};
+
+export const getEmployerJobs = async (employerId: string): Promise<Job[]> => {
+    const snapshot = await getDocs(query(jobsCollection, where('employerId', '==', employerId)));
     return snapshot.docs
         .map(document => toJob(document.id, document.data()))
         .sort((first, second) => second.id - first.id);

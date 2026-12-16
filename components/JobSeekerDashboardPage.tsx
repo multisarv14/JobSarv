@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { User, Page, AppliedJob, Job, Plan } from '../types';
-import { MOCK_APPLIED_JOBS, MOCK_JOBS, JOB_SEEKER_PLANS } from '../constants';
+import { JOB_SEEKER_PLANS } from '../constants';
 import JobCard from './JobCard';
+import Avatar from './Avatar';
+import DataState from './DataState';
+import { useAsyncData } from './useAsyncData';
+import { getJobs } from '../services/jobService';
+import { getSeekerApplications } from '../services/applicationService';
+import { auth } from '../services/firebase';
 
 interface JobSeekerDashboardPageProps {
     user: User;
@@ -56,28 +62,42 @@ const StatCard: React.FC<{ title: string; value: string | number; icon: React.Re
     </div>
 );
 
-const DashboardSection: React.FC<{ user: User; setCurrentPage: (page: Page) => void; savedJobIds: number[]; toggleSaveJob: (jobId: number) => void; onViewDetails: (job: Job) => void; }> = ({ user, setCurrentPage, savedJobIds, toggleSaveJob, onViewDetails }) => (
-    <div className="space-y-8">
-        <div className="bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 p-4 rounded-md shadow-sm">
-            <h4 className="font-bold">Welcome back, {user.fullName}!</h4>
-            <p>Here's a quick overview of your job search activity.</p>
+const loadMyApplications = (): Promise<AppliedJob[]> => {
+    const uid = auth.currentUser?.uid;
+    return uid ? getSeekerApplications(uid) : Promise.resolve([]);
+};
+
+const DashboardSection: React.FC<{ user: User; setCurrentPage: (page: Page) => void; savedJobIds: number[]; toggleSaveJob: (jobId: number) => void; onViewDetails: (job: Job) => void; }> = ({ user, setCurrentPage, savedJobIds, toggleSaveJob, onViewDetails }) => {
+    const jobsState = useAsyncData<Job>(getJobs);
+    const appsState = useAsyncData<AppliedJob>(loadMyApplications);
+    const recommended = jobsState.data.filter(j => j.recommended).slice(0, 4);
+    const showStat = (count: number) => (appsState.loading || appsState.error ? '–' : count);
+
+    return (
+        <div className="space-y-8">
+            <div className="bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 p-4 rounded-md shadow-sm">
+                <h4 className="font-bold">Welcome back, {user.fullName}!</h4>
+                <p>Here's a quick overview of your job search activity.</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <StatCard title="Applications" value={showStat(appsState.data.length)} icon={ICONS.applications} color="border-indigo-500" />
+                <StatCard title="Saved Jobs" value={savedJobIds.length} icon={ICONS.saved} color="border-sky-500" />
+                <StatCard title="Interviews" value={showStat(appsState.data.filter(a => a.status === 'Interview').length)} icon={<svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>} color="border-red-500" />
+            </div>
+            <div className="bg-white p-6 rounded-lg shadow-sm">
+                <h3 className="text-xl font-semibold text-gray-800 mb-4">Recommended Jobs</h3>
+                <DataState loading={jobsState.loading} error={jobsState.error} isEmpty={recommended.length === 0} onRetry={jobsState.reload} emptyTitle="No recommendations yet" emptyMessage="Recommended roles will show up here once jobs are available.">
+                    {recommended.map(job => (
+                        <JobCard key={job.id} job={job} variant="compact" user={user} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={onViewDetails} />
+                    ))}
+                </DataState>
+            </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard title="Applications" value="12" icon={ICONS.applications} color="border-indigo-500" />
-            <StatCard title="Saved Jobs" value={savedJobIds.length} icon={ICONS.saved} color="border-sky-500" />
-            <StatCard title="Interviews" value="3" icon={<svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>} color="border-red-500" />
-            <StatCard title="Profile Views" value="24" icon={<svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>} color="border-purple-500" />
-        </div>
-        <div className="bg-white p-6 rounded-lg shadow-sm">
-            <h3 className="text-xl font-semibold text-gray-800 mb-4">Recommended Jobs</h3>
-            {MOCK_JOBS.filter(j => j.recommended).slice(0, 4).map(job => (
-                <JobCard key={job.id} job={job} variant="compact" user={user} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={onViewDetails} />
-            ))}
-        </div>
-    </div>
-);
+    );
+};
 
 const ApplicationsSection: React.FC = () => {
+    const { data: applications, loading, error, reload } = useAsyncData<AppliedJob>(loadMyApplications);
     const getStatusBadge = (status: AppliedJob['status']) => {
         switch (status) {
             case 'Applied': return 'bg-blue-100 text-blue-800';
@@ -91,6 +111,7 @@ const ApplicationsSection: React.FC = () => {
     return (
         <div className="bg-white p-8 rounded-lg shadow-sm">
             <h2 className="text-3xl font-bold text-gray-800 mb-6 border-b pb-4">My Applications</h2>
+            <DataState loading={loading} error={error} isEmpty={applications.length === 0} onRetry={reload} emptyTitle="No applications yet" emptyMessage="Jobs you apply to will be tracked here.">
             <div className="overflow-x-auto">
                 <table className="w-full text-left min-w-[600px]">
                     <thead className="bg-gray-50">
@@ -103,7 +124,7 @@ const ApplicationsSection: React.FC = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {MOCK_APPLIED_JOBS.map(job => (
+                        {applications.map(job => (
                             <tr key={job.id} className="border-b hover:bg-gray-50">
                                 <td className="p-3 text-gray-800 font-medium">{job.title}</td>
                                 <td className="p-3 text-gray-700">{job.company}</td>
@@ -121,6 +142,7 @@ const ApplicationsSection: React.FC = () => {
                     </tbody>
                 </table>
             </div>
+            </DataState>
         </div>
     );
 };
@@ -132,12 +154,15 @@ const SavedJobsSection: React.FC<{
     toggleSaveJob: (jobId: number) => void;
     onViewDetails: (job: Job) => void;
 }> = ({ user, setCurrentPage, savedJobIds, toggleSaveJob, onViewDetails }) => {
-    const savedJobs = MOCK_JOBS.filter(job => savedJobIds.includes(job.id));
+    const { data: allJobs, loading, error, reload } = useAsyncData<Job>(getJobs);
+    const savedJobs = allJobs.filter(job => savedJobIds.includes(job.id));
 
     return (
         <div className="bg-white p-8 rounded-lg shadow-sm">
              <h2 className="text-3xl font-bold text-gray-800 mb-6 border-b pb-4">Saved Jobs</h2>
-             {savedJobs.length > 0 ? (
+             {loading || error ? (
+                <DataState loading={loading} error={error} isEmpty={false} onRetry={reload} emptyTitle=""><></></DataState>
+             ) : savedJobs.length > 0 ? (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {savedJobs.map(job => (
                         <JobCard
@@ -226,18 +251,26 @@ const SectionShell: React.FC<{ title: string; eyebrow: string; children: React.R
     <section className="rounded-xl bg-white p-5 shadow-sm sm:p-8"><p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-700">{eyebrow}</p><h2 className="mt-2 text-3xl font-bold text-slate-900">{title}</h2><div className="mt-6">{children}</div></section>
 );
 
-const RecommendationsSection: React.FC<Omit<JobSeekerDashboardPageProps, 'user'>> = ({ setCurrentPage, savedJobIds, toggleSaveJob, setSelectedJobForModal }) => (
-    <SectionShell title="Roles selected for you" eyebrow="Recommendations"><p className="mb-5 text-slate-500">Start with roles that align with the skills in your profile.</p><div className="grid gap-4 lg:grid-cols-2">{MOCK_JOBS.filter(job => job.recommended).map(job => <JobCard key={job.id} job={job} user={null} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={setSelectedJobForModal} />)}</div></SectionShell>
-);
+const RecommendationsSection: React.FC<Omit<JobSeekerDashboardPageProps, 'user'>> = ({ setCurrentPage, savedJobIds, toggleSaveJob, setSelectedJobForModal }) => {
+    const { data: jobs, loading, error, reload } = useAsyncData<Job>(getJobs);
+    const recommended = jobs.filter(job => job.recommended);
+    return (
+        <SectionShell title="Roles selected for you" eyebrow="Recommendations"><p className="mb-5 text-slate-500">Start with roles that align with the skills in your profile.</p>
+            <DataState loading={loading} error={error} isEmpty={recommended.length === 0} onRetry={reload} emptyTitle="No recommendations yet" emptyMessage="Recommended roles will show up here once jobs are available.">
+                <div className="grid gap-4 lg:grid-cols-2">{recommended.map(job => <JobCard key={job.id} job={job} user={null} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={setSelectedJobForModal} />)}</div>
+            </DataState>
+        </SectionShell>
+    );
+};
 
 const SkillBuilderSection: React.FC = () => {
-    const [skills, setSkills] = useState(['React', 'TypeScript']);
+    const [skills, setSkills] = useState<string[]>([]);
     const options = ['React', 'TypeScript', 'Node.js', 'SQL', 'Figma', 'Leadership'];
     return <SectionShell title="Build your skill profile" eyebrow="Skill builder"><p className="text-slate-500">Choose the skills you want employers to notice.</p><div className="mt-5 flex flex-wrap gap-3">{options.map(skill => <button key={skill} onClick={() => setSkills(current => current.includes(skill) ? current.filter(item => item !== skill) : [...current, skill])} className={`rounded-lg border px-4 py-2 text-sm font-semibold ${skills.includes(skill) ? 'border-orange-500 bg-orange-50 text-orange-700' : 'border-slate-200 text-slate-600 hover:border-orange-300'}`}>{skills.includes(skill) ? '✓ ' : ''}{skill}</button>)}</div><div className="mt-6 rounded-lg bg-slate-100 p-4"><div className="flex justify-between text-sm font-bold text-slate-700"><span>Profile skill coverage</span><span>{Math.round((skills.length / options.length) * 100)}%</span></div><div className="mt-2 h-2 rounded-full bg-slate-200"><div className="h-2 rounded-full bg-orange-600 transition-all" style={{ width: `${(skills.length / options.length) * 100}%` }} /></div></div></SectionShell>;
 };
 
 const CareerGoalsSection: React.FC = () => {
-    const [goal, setGoal] = useState('Become a Senior Frontend Engineer');
+    const [goal, setGoal] = useState('');
     const [saved, setSaved] = useState(false);
     return <SectionShell title="Set your next milestone" eyebrow="Career goals"><label className="block text-sm font-bold text-slate-700">What are you working toward?<textarea value={goal} onChange={event => { setGoal(event.target.value); setSaved(false); }} rows={4} className="mt-2 w-full rounded-lg border border-slate-300 p-3" /></label><button onClick={() => setSaved(true)} className="mt-4 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-700">Save goal</button>{saved && <p className="mt-3 text-sm font-semibold text-emerald-700">Career goal saved to this session.</p>}</SectionShell>;
 };
@@ -248,7 +281,16 @@ const MockInterviewSection: React.FC = () => {
     return <SectionShell title="Practice before the interview" eyebrow="Mock interview"><div className="rounded-xl bg-slate-900 p-5 text-white"><p className="text-xs font-bold uppercase tracking-wider text-orange-300">Question 1</p><h3 className="mt-2 text-xl font-bold">Tell us about a project you are proud of.</h3></div><textarea value={answer} onChange={event => { setAnswer(event.target.value); setSubmitted(false); }} rows={6} placeholder="Write your answer here..." className="mt-5 w-full rounded-lg border border-slate-300 p-3" /><button onClick={() => setSubmitted(true)} disabled={!answer.trim()} className="mt-3 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-bold text-white disabled:bg-slate-300">Submit answer</button>{submitted && <p className="mt-3 text-sm font-semibold text-emerald-700">Answer saved. Try to include the situation, action, and measurable result.</p>}</SectionShell>;
 };
 
-const AchievementsSection: React.FC = () => <SectionShell title="Your progress" eyebrow="Achievements"><div className="grid gap-4 sm:grid-cols-3"><div className="rounded-xl bg-orange-50 p-5"><p className="text-3xl font-bold text-orange-700">3</p><p className="mt-1 text-sm font-semibold text-slate-600">Applications sent</p></div><div className="rounded-xl bg-emerald-50 p-5"><p className="text-3xl font-bold text-emerald-700">72%</p><p className="mt-1 text-sm font-semibold text-slate-600">Profile complete</p></div><div className="rounded-xl bg-slate-100 p-5"><p className="text-3xl font-bold text-slate-900">5</p><p className="mt-1 text-sm font-semibold text-slate-600">Skills added</p></div></div><div className="mt-6 rounded-lg border border-slate-200 p-5"><p className="font-bold text-slate-900">Next milestone</p><p className="mt-1 text-sm text-slate-500">Complete your resume summary to unlock the profile-ready badge.</p></div></SectionShell>;
+const AchievementsSection: React.FC<{ savedCount: number }> = ({ savedCount }) => {
+    const { data: applications, loading, error, reload } = useAsyncData<AppliedJob>(loadMyApplications);
+    return (
+        <SectionShell title="Your progress" eyebrow="Achievements">
+            <DataState loading={loading} error={error} isEmpty={false} onRetry={reload} emptyTitle="">
+                <div className="grid gap-4 sm:grid-cols-2"><div className="rounded-xl bg-orange-50 p-5"><p className="text-3xl font-bold text-orange-700">{applications.length}</p><p className="mt-1 text-sm font-semibold text-slate-600">Applications sent</p></div><div className="rounded-xl bg-slate-100 p-5"><p className="text-3xl font-bold text-slate-900">{savedCount}</p><p className="mt-1 text-sm font-semibold text-slate-600">Jobs saved</p></div></div>
+            </DataState>
+        </SectionShell>
+    );
+};
 
 const JobSeekerDashboardPage: React.FC<JobSeekerDashboardPageProps> = ({ user, setCurrentPage, savedJobIds, toggleSaveJob, setSelectedJobForModal }) => {
     const [activeSection, setActiveSection] = useState('dashboard-section');
@@ -272,7 +314,7 @@ const JobSeekerDashboardPage: React.FC<JobSeekerDashboardPageProps> = ({ user, s
             case 'mock-interview-section':
                 return <MockInterviewSection />;
             case 'achievements-section':
-                return <AchievementsSection />;
+                return <AchievementsSection savedCount={savedJobIds.length} />;
             default: 
                 return <DashboardSection user={user} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={setSelectedJobForModal} />;
         }
@@ -283,7 +325,7 @@ const JobSeekerDashboardPage: React.FC<JobSeekerDashboardPageProps> = ({ user, s
             {/* Left Sidebar */}
             <aside className="w-full bg-white border-b border-gray-200 flex-shrink-0 p-4 lg:w-64 lg:border-b-0 lg:border-r">
                  <div className="text-center mb-8 pt-4">
-                    <img src={`https://picsum.photos/seed/${user.email}/80`} alt="User Avatar" className="w-20 h-20 rounded-full mx-auto mb-2 border-2 border-indigo-200"/>
+                    <Avatar name={user.fullName} className="w-20 h-20 mx-auto mb-2 border-2 border-indigo-200" />
                     <h6 className="font-semibold text-gray-800">{user.fullName}</h6>
                     <span className="text-xs text-gray-500">Job Seeker</span>
                 </div>

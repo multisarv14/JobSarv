@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
 import { Search, MapPin, Briefcase, Users, TrendingUp, CheckCircle, Sparkles, ArrowRight } from 'lucide-react';
 import { Page, Job, User } from '../types';
-import { MOCK_JOBS } from '../constants';
 import JobCard from './JobCard';
+import DataState from './DataState';
+import { useAsyncData } from './useAsyncData';
 import { getJobs } from '../services/jobService';
 
 interface HomePageProps {
@@ -27,13 +28,7 @@ const StatCard: React.FC<{ value: string; label: string; index: number }> = ({ v
 );
 
 const HomePage: React.FC<HomePageProps> = ({ user, setCurrentPage, savedJobIds, toggleSaveJob, setSelectedJobForModal }) => {
-    const [liveJobs, setLiveJobs] = useState<Job[]>([]);
-
-    useEffect(() => {
-        getJobs().then(setLiveJobs).catch(error => console.error('Failed to load featured jobs:', error));
-    }, []);
-
-    const featuredJobs = liveJobs.length > 0 ? liveJobs : MOCK_JOBS;
+    const { data: featuredJobs, loading, error, reload } = useAsyncData<Job>(getJobs);
 
     return (
         <div className="bg-white">
@@ -59,11 +54,12 @@ const HomePage: React.FC<HomePageProps> = ({ user, setCurrentPage, savedJobIds, 
                                     Build your resume
                                 </button>
                             </motion.div>
-                            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-slate-500">
-                                <span><strong className="text-slate-900">85k+</strong> open roles</span>
-                                <span><strong className="text-slate-900">12k+</strong> companies</span>
-                                <span><strong className="text-slate-900">2.5M</strong> candidates</span>
-                            </div>
+                            {featuredJobs.length > 0 && (
+                                <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-slate-500">
+                                    <span><strong className="text-slate-900">{featuredJobs.length}</strong> open {featuredJobs.length === 1 ? 'role' : 'roles'}</span>
+                                    <span><strong className="text-slate-900">{new Set(featuredJobs.map(job => job.company)).size}</strong> hiring {new Set(featuredJobs.map(job => job.company)).size === 1 ? 'company' : 'companies'}</span>
+                                </div>
+                            )}
                         </div>
 
                         <motion.div initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.12 }} className="relative">
@@ -77,6 +73,9 @@ const HomePage: React.FC<HomePageProps> = ({ user, setCurrentPage, savedJobIds, 
                                     <Briefcase className="h-7 w-7 text-orange-300" />
                                 </div>
                                 <div className="mt-7 space-y-3">
+                                    {loading && <p className="text-sm text-slate-300">Loading roles...</p>}
+                                    {!loading && error && <p className="text-sm text-red-300">{error}</p>}
+                                    {!loading && !error && featuredJobs.length === 0 && <p className="text-sm text-slate-300">No roles are open right now. Check back soon.</p>}
                                     {featuredJobs.slice(0, 3).map(job => (
                                         <button key={job.id} onClick={() => setCurrentPage(Page.FindJobs)} className="w-full rounded-xl border border-white/10 bg-white/5 p-4 text-left hover:bg-white/10 transition-colors">
                                             <div className="flex items-center justify-between gap-3">
@@ -120,17 +119,21 @@ const HomePage: React.FC<HomePageProps> = ({ user, setCurrentPage, savedJobIds, 
                             Browse All Jobs <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                         </button>
                     </div>
-                    <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        {featuredJobs.slice(0, 6).map((job, idx) => (
-                            <motion.div
-                                key={job.id}
-                                initial={{ opacity: 0, y: 10 }}
-                                whileInView={{ opacity: 1, y: 0 }}
-                                transition={{ delay: idx * 0.03 }}
-                            >
-                                <JobCard job={job} user={user} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={setSelectedJobForModal} />
-                            </motion.div>
-                        ))}
+                    <div className="mt-8">
+                        <DataState loading={loading} error={error} isEmpty={featuredJobs.length === 0} onRetry={reload} emptyTitle="No jobs posted yet" emptyMessage="New roles will appear here as employers publish them.">
+                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                {featuredJobs.slice(0, 6).map((job, idx) => (
+                                    <motion.div
+                                        key={job.id}
+                                        initial={{ opacity: 0, y: 10 }}
+                                        whileInView={{ opacity: 1, y: 0 }}
+                                        transition={{ delay: idx * 0.03 }}
+                                    >
+                                        <JobCard job={job} user={user} setCurrentPage={setCurrentPage} savedJobIds={savedJobIds} toggleSaveJob={toggleSaveJob} onViewDetails={setSelectedJobForModal} />
+                                    </motion.div>
+                                ))}
+                            </div>
+                        </DataState>
                     </div>
                 </div>
             </section>

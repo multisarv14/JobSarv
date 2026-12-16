@@ -1,5 +1,6 @@
 import React from 'react';
 import { Job, User, Page } from '../types';
+import Avatar from './Avatar';
 
 interface MatchInfo {
     score: number;
@@ -59,7 +60,7 @@ const JobCard: React.FC<JobCardProps> = ({ job, matchInfo, variant = 'default', 
         return (
              <div onClick={() => onViewDetails?.(job)} className="flex items-center justify-between py-3 border-b last:border-b-0 hover:bg-gray-50 cursor-pointer p-2 rounded-md">
                 <div className="flex items-center space-x-4">
-                    <img src={job.logo} alt={job.company} className="w-12 h-12 rounded-lg" />
+                    <Avatar name={job.company} src={job.logo} square className="w-12 h-12" />
                     <div>
                         <p className="font-bold text-gray-800">{job.title}</p>
                         <p className="text-sm text-gray-500">{job.company} - {job.location}</p>
@@ -98,7 +99,7 @@ const JobCard: React.FC<JobCardProps> = ({ job, matchInfo, variant = 'default', 
             )}
             <div className="flex items-start space-x-4">
                 <div className="flex-shrink-0">
-                    <img src={job.logo} alt={`${job.company} logo`} className="w-16 h-16 rounded-lg object-cover border border-gray-100" />
+                    <Avatar name={job.company} src={job.logo} square className="w-16 h-16 border border-gray-100" />
                 </div>
                 <div className="flex-1">
                     <div className="flex justify-between items-start">
