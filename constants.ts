@@ -200,7 +200,7 @@ export const JOB_SEEKER_PLANS: Plan[] = [
     {
         name: 'Pro Seeker',
         price: '$15 / month',
-        features: ['Everything in Free', 'AI-powered resume summary', 'AI cover letter generation', 'Unlimited job applications & saves', 'Priority job alerts'],
+        features: ['Everything in Free', 'Unlimited job applications & saves', 'Priority job alerts'],
         isPopular: true,
         role: 'seeker'
     }
